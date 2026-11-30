@@ -1,0 +1,5 @@
+Pyodide 314.0.8 · MPL-2.0
+Source and release files
+https://github.com/pyodide/pyodide/releases/tag/314.0.8
+License
+https://www.mozilla.org/MPL/2.0/
