@@ -1,0 +1,329 @@
+const view = document.querySelector('#view')
+const number = new Intl.NumberFormat('ko-KR')
+const slots = { weapon: '무기', armor: '방어구', accessory: '장신구', relic: '유물', part: '개조 부품', consumable: '소모품', material: '재료' }
+const rarities = { common: '일반', uncommon: '고급', rare: '희귀', legendary: '전설', mythic: '신화' }
+const builds = { attack: '공격', defense: '방어·반격', critical: '치명타', health: '체력·회복', evasion: '회피', economy: '크레딧',
+  shield: '실드·강공격', execution: '처형', corrosion: '부식' }
+const stats = { attack: '공격력', defense: '방어력', hp: '최대 체력', crit: '치명타 확률', crit_bonus: '치명타 추가 피해',
+  evasion: '회피율', armor_pierce: '방어 무시', heal: '소모품 추가 회복', victory_credits: '승리 크레딧', load: '부하' }
+const formats = { choice: '선택', cloze: '빈칸', sentence_order: '어순', interpretation: '뜻 고르기', word_meaning: '문맥 속 뜻',
+  sentence_meaning: '문장 해석', passage_reading: '지문 독해' }
+
+function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag)
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
+  node.append(...children.flat().filter(child => child != null && child !== false))
+  return node
+}
+
+const paragraph = (text, className = 'copy') => element('p', { class: className }, text)
+const card = (...children) => element('article', { class: 'card' }, ...children)
+const chips = values => element('div', { class: 'chips' }, values.map(value => element('span', { class: 'chip' }, value)))
+const details = (title, ...children) => element('details', {}, element('summary', {}, title), element('div', { class: 'detail' }, ...children))
+const section = (title, ...children) => element('section', { class: 'section', 'aria-label': title }, element('h2', {}, title), ...children)
+const link = (name, target) => element('a', { href: target }, name)
+const count = value => number.format(value)
+const normalize = text => text.normalize('NFKC').toLowerCase().trim()
+const matches = (query, values) => !query || values.some(value => value && normalize(value).includes(query))
+let fieldNumber = 0
+
+function table(label, headers, rows, { style = '', totals } = {}) {
+  const cells = (kind, items) => items.map((text, index) => element(kind,
+    kind === 'th' ? { scope: 'col', role: 'columnheader' } : { role: 'cell', 'data-label': headers[index + 1] }, text))
+  return element('div', { class: 'table-scroll', tabindex: '0', role: 'region', 'aria-label': label },
+    element('table', { class: style, role: 'table' }, element('thead', { role: 'rowgroup' }, element('tr', { role: 'row' }, cells('th', headers))),
+      element('tbody', { role: 'rowgroup' }, rows.map(([first, ...rest]) => element('tr', { role: 'row' },
+        element('th', { scope: 'row', role: 'rowheader' }, first), cells('td', rest)))),
+      totals && element('tfoot', { role: 'rowgroup' }, element('tr', { role: 'row' }, cells('th', totals)))))
+}
+
+function pairs(rows) {
+  return element('dl', { class: 'pairs' }, rows.map(([name, text]) => element('div', {}, element('dt', {}, name), element('dd', {}, text))))
+}
+
+function field(label, control, style = 'field') {
+  control.id = `catalog-field-${++fieldNumber}`
+  return [element('div', { class: style }, element('label', { for: control.id }, label), control), control]
+}
+
+const search = (label, placeholder) => field(label, element('input', { type: 'search', placeholder, autocomplete: 'off' }), 'field query')
+
+function picker(label, options, initial = '') {
+  const control = element('select', {}, options.map(([value, text]) => element('option', { value }, text)))
+  control.value = options.some(([value]) => value === initial) ? initial : options[0][0]
+  return field(label, control)
+}
+
+function balance(combat) {
+  return element('div', { class: 'columns' },
+    element('section', { class: 'group advantage' }, element('h3', {}, '내게 유리한 요소'), pairs(combat.advantages)),
+    element('section', { class: 'group risk' }, element('h3', {}, '주의할 요소'), pairs(combat.risks)))
+}
+
+function questionMatrix(bank) {
+  const types = Object.keys(bank.categories)
+  const totalFor = type => bank.levels.reduce((total, level) => total + (bank.counts[level][type] ?? 0), 0)
+  const questionLink = (total, level = '', type = '') => total ? link(count(total), `#questions?level=${level}&type=${type}`) : '—'
+  return table('난이도·유형별 문항 수', ['수준', ...Object.values(bank.categories), '합계'], bank.levels.map(level => [level,
+    ...types.map(type => questionLink(bank.counts[level][type], level, type)),
+    questionLink(Object.values(bank.counts[level]).reduce((total, value) => total + value, 0), level),
+  ]), { style: 'matrix', totals: ['합계', ...types.map(type => questionLink(totalFor(type), '', type)), questionLink(bank.total)] })
+}
+
+function overview(data) {
+  const entries = [['아이템', data.items.length, '#items', '장비·부품·보급·재료'],
+    ['적', data.enemies.length, '#enemies', `브라우저 출현 ${data.enemies.filter(enemy => enemy.area).length}종`],
+    ['영어 문항', data.bank.total, '#questions', 'A1–C2 신규 작전 은행'], ['제작법', data.recipes.length, '#craft', '제작·진화']]
+  return [element('div', { class: 'numbers' }, entries.map(([name, total, target, note]) => element('div', { class: 'stat' },
+    element('a', { href: target }, name, element('strong', {}, count(total))), paragraph(note, 'meta')))),
+    section('전투에 영향을 주는 요소', balance(data.combat)),
+    section('영어 문항 분포', questionMatrix(data.bank), paragraph('표의 숫자를 누르면 해당 문항을 열어 볼 수 있습니다.', 'meta'))]
+}
+
+function combatView({ combat, expedition }) {
+  const start = combat.starting
+  const actionRows = list => list.map(action => [action.name, action.cost ? `충전 −${action.cost}` : '—', action.condition,
+    element('span', { class: 'good' }, action.right), element('span', { class: 'warning' }, action.wrong), action.note])
+  const actionHeaders = ['행동', '소모', '조건', '정답·사용 효과', '오답·부담', '전술 효과']
+  return [section('전투 행동',
+    chips([`시작 체력 ${start.max_hp}`, `시작 공격력 ${start.attack}`, `시작 방어력 ${start.defense}`,
+      `시작 치명타 ${start.crit}%`, `시작 크레딧 ${start.credits}`, `회복 캡슐 ×${start.supplies}`]),
+    table('브라우저판 전투 행동', actionHeaders, actionRows(combat.actions.filter(action => action.active)), { style: 'action-table' }),
+    details('다른 모드에 있는 행동', table('다른 모드에 있는 전투 행동', actionHeaders,
+      actionRows(combat.actions.filter(action => !action.active)), { style: 'action-table' }))),
+  section('유리한 요소와 주의할 요소', balance(combat)),
+  section('능력치·상태 효과', element('div', { class: 'group' }, pairs(combat.effects))),
+  section('전투 난이도와 타이머', table('전투 난이도', ['전투 난이도', '추가 규칙', '최종 보스 격파 정답 수'], combat.difficulties),
+    paragraph('일반·정예 등 최종 보스 외의 전투는 정답 1개가 필요합니다. 보스는 교전 전 문항과 전투 문항의 정답을 합산합니다. 적 도감에서 난이도별 체력과 공격력을 비교할 수 있습니다.', 'meta'),
+    table('영어 난이도별 기본 시간 상한', ['영어 설정', '짧은 객관식', '문장 해석', '직접 입력'],
+      combat.timers.map(([name, ...times]) => [name, ...times.map(time => `${time}초`)])),
+    paragraph('현 문항의 기본 시간이 상한보다 짧으면 기본 시간을 씁니다. 장문 독해는 문항별 시간을 쓰며, 프로토콜과 장비가 실제 제한 시간에 영향을 줍니다. 진행 중인 타이머는 메뉴를 열어도 흐릅니다.', 'meta')),
+  section('장비 조합', paragraph(`개조 부품은 ${expedition.start_parts}칸으로 시작해 ${expedition.part_depths.join('·')}구역에서 한 칸씩 열립니다. 유물 에너지 한도 ${expedition.relic_capacity}.`, 'meta'),
+    element('div', { class: 'group' }, pairs(combat.combinations)))]
+}
+
+function itemCard(item) {
+  const modifiers = Object.entries(item.stats ?? {}).map(([key, value]) => `${stats[key] ?? key} +${value}${['crit', 'evasion'].includes(key) ? '%p' : ''}`)
+  const summary = item.abilities?.[0]
+  const weights = Object.entries(item.weights).map(([source, weight]) => `${source} ${weight}`)
+  return card(element('div', { class: 'card-header' },
+    element('div', {}, paragraph([slots[item.slot], rarities[item.rarity], builds[item.build], item.unique && '고유', item.sealed && '잠금',
+      !item.active && '다른 모드'].filter(Boolean).join(' · '), 'eyebrow'),
+      element('h3', {}, item.name)), element('span', { class: 'price' }, `기준가 ${item.price} CR`)),
+  modifiers.length > 0 && chips(modifiers),
+  paragraph(item.sources.join(' · ') || '별도 획득 조건', 'source'),
+  item.min_depth && paragraph(`부품 보상·상점 후보 ${item.min_depth}구역부터`, 'source'),
+  summary && paragraph(summary, 'small'),
+  item.notes.length > 0 && paragraph(item.notes.join(' · '), 'note'),
+  details('전체 효과와 획득 조건', paragraph(item.description), paragraph(`판매가 ${item.sale} CR`, 'meta'),
+    weights.length > 0 && paragraph(`보상 추첨 가중치 · ${weights.join(' · ')}`, 'meta'),
+    paragraph(`아이템 ID ${item.id}`, 'meta')))
+}
+
+function itemsView({ items }) {
+  const [queryField, query] = search('아이템 검색', '이름·효과·획득처·ID')
+  const [slotField, slot] = picker('종류', [['', '전체'], ...Object.entries(slots)])
+  const [rarityField, rarity] = picker('희귀도', [['', '전체'], ...Object.entries(rarities)])
+  const [buildField, build] = picker('조합', [['', '전체'], ...Object.entries(builds)])
+  const [orderField, order] = picker('정렬', [['slot', '종류·이름'], ['price', '기준가 낮은 순'], ['expensive', '기준가 높은 순']])
+  const status = element('p', { class: 'count', role: 'status' })
+  const list = element('div', { class: 'entries' })
+  const slotNames = Object.keys(slots)
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ko')
+  const compare = { slot: (a, b) => slotNames.indexOf(a.slot) - slotNames.indexOf(b.slot), price: (a, b) => a.price - b.price,
+    expensive: (a, b) => b.price - a.price }
+  function update() {
+    const input = normalize(query.value)
+    const found = items.filter(item => (!slot.value || item.slot === slot.value) && (!rarity.value || item.rarity === rarity.value)
+      && (!build.value || item.build === build.value)
+      && matches(input, [item.name, item.id, item.description, ...item.sources, builds[item.build],
+        ...Object.keys(item.stats ?? {}).map(key => stats[key])])).sort((a, b) => compare[order.value](a, b) || byName(a, b))
+    status.textContent = `${count(found.length)} / ${count(items.length)}종`
+    list.replaceChildren(...found.map(itemCard))
+  }
+  query.addEventListener('input', update)
+  for (const control of [slot, rarity, build, order]) control.addEventListener('change', update)
+  update()
+  return section('아이템 도감', element('div', { class: 'toolbar' }, queryField, slotField, rarityField, buildField, orderField), status, list)
+}
+
+function enemiesView({ enemies }) {
+  const kindOptions = [...new Map(enemies.map(enemy => [enemy.kind, enemy.label]))]
+  const [kindField, kind] = picker('종류', [['', '전체'], ...kindOptions])
+  const [scopeField, scope] = picker('출현 범위', [['', '전체'], ['active', '브라우저판'], ['other', '다른 모드']])
+  const list = element('div', { class: 'entries' })
+  const status = element('p', { class: 'count', role: 'status' })
+  function update() {
+    const found = enemies.filter(enemy => (!kind.value || enemy.kind === kind.value) && (!scope.value || Boolean(enemy.area) === (scope.value === 'active')))
+    status.textContent = `${found.length} / ${enemies.length}종`
+    list.replaceChildren(...found.map(enemy => card(
+      paragraph(`${enemy.label} · ${enemy.area ?? '다른 모드에서 출현'}`, 'eyebrow'), element('h3', {}, enemy.name),
+      chips([`체력 ${enemy.hp}`, `공격력 ${enemy.attack}`, `방어력 ${enemy.defense}`, `승리 ${enemy.credits} CR`]),
+      paragraph(enemy.strategy, 'small'), enemy.drop && paragraph(`고정 보상 후보 · ${enemy.drop}`, 'source'),
+      details('공격 패턴과 난이도별 수치', paragraph(enemy.pattern),
+        enemy.scaling.length > 0 && table('난이도별 적 수치', ['전투 난이도', '체력', '공격력'], enemy.scaling),
+        paragraph(`적 ID ${enemy.id}`, 'meta')),
+    )))
+  }
+  for (const control of [kind, scope]) control.addEventListener('change', update)
+  update()
+  return section('적 도감', paragraph('수치는 기본 전투 난이도 기준입니다. 기본 사격은 공격력 그대로, 집중 사격은 +1을 적용합니다. 예고, 장비 부하, 프로토콜에 따라 실제 피해가 달라집니다.', 'meta'),
+    element('div', { class: 'toolbar' }, kindField, scopeField), status, list)
+}
+
+const questionCache = new Map()
+
+function loadLevel(level) {
+  if (!questionCache.has(level)) {
+    const promise = fetch(new URL(`questions-${level.toLowerCase()}.json.gz`, import.meta.url)).then(response => {
+      if (!response.ok) throw new Error(`문항 파일 ${level}을 읽을 수 없습니다.`)
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+    }).catch(error => {
+      questionCache.delete(level)
+      throw error
+    })
+    questionCache.set(level, promise)
+  }
+  return questionCache.get(level)
+}
+
+function questionCard(question, categories) {
+  const { display, answer } = question
+  const text = paragraph(display.text, 'prompt copy')
+  if (/^[\s\p{Script=Latin}\p{P}\p{N}]+$/u.test(display.text)) text.lang = 'en'
+  const glosses = question.vocabulary?.map(({ term, meaning }) => [term, meaning]) ?? []
+  const answers = answer.full.map(value => element('li', {}, value))
+  return element('article', { class: 'question', 'data-question-id': question.id },
+    element('header', {}, element('h3', {}, `${categories[question.category]} · ${question.difficulty}`), element('code', {}, question.id)),
+    paragraph([formats[question.format] ?? question.format, question.question_type, `${question.seconds}초 기준`, question.legacy && '기존 저장용'].filter(Boolean).join(' · '), 'meta'),
+    question.passage ? details(`지문 보기 · 이 지문의 ${question.passage.number}/${question.passage.total}번 문항`, text) : text,
+    paragraph(display.task), display.cue && paragraph(display.cue, 'meta'),
+    answer.choices && element('ol', {}, answer.choices.map(choice => element('li', {}, choice))),
+    details('정답과 해설', element('ol', { 'aria-label': '등록된 정답' }, answers), paragraph(question.feedback),
+      question.example && paragraph(question.example, 'prompt copy'), question.translation && paragraph(question.translation),
+      glosses.length > 0 && pairs(glosses), question.evidence?.length > 0 && element('div', {}, element('h3', {}, '본문 근거'),
+        question.evidence.map(line => paragraph(line, 'copy')))))
+}
+
+function questionsView({ bank }, params) {
+  const [queryField, query] = search('문항 검색', '문장·정답·표현·문항 ID')
+  const [levelField, level] = picker('영어 수준', [['', '전체'], ...bank.levels.map(value => [value, value])], params.get('level') ?? 'A1')
+  const [typeField, type] = picker('유형', [['', '전체'], ...Object.entries(bank.categories)], params.get('type'))
+  const [formField, form] = picker('답변 방식', [['', '전체'], ['choice', '객관식'], ['exact', '직접 입력']])
+  const [scopeField, scope] = picker('문항 범위', [['active', '신규 작전'], ['all', '기존 저장용 포함']])
+  const status = element('p', { class: 'count', role: 'status' })
+  const results = element('div', { class: 'section', 'aria-label': '검색 결과' })
+  const pageSize = 24
+  let current = 1
+  let matched = []
+  let request = 0
+  let debounce
+
+  function showPage() {
+    const total = Math.max(1, Math.ceil(matched.length / pageSize))
+    function go(page) {
+      current = Math.max(1, Math.min(total, page))
+      showPage()
+      results.scrollIntoView({ block: 'start' })
+    }
+    function pager() {
+      const previous = element('button', { type: 'button' }, '이전')
+      const next = element('button', { type: 'button' }, '다음')
+      previous.disabled = current === 1
+      next.disabled = current === total
+      previous.addEventListener('click', () => go(current - 1))
+      next.addEventListener('click', () => go(current + 1))
+      const index = element('input', { type: 'number', min: '1', max: total, value: current })
+      index.addEventListener('change', () => go(Number(index.value) || 1))
+      return element('div', { class: 'pager' }, previous, element('label', {}, '페이지', index, ` / ${count(total)}`), next)
+    }
+    const cards = matched.slice((current - 1) * pageSize, current * pageSize).map(row => questionCard(row, bank.categories))
+    results.replaceChildren(...(total > 1 ? [pager(), ...cards, pager()] : cards))
+  }
+
+  async function update() {
+    const id = ++request
+    const levels = level.value ? [level.value] : bank.levels
+    const needle = normalize(query.value)
+    status.textContent = '문항을 불러오는 중입니다.'
+    try {
+      const all = await Promise.all(levels.map(loadLevel))
+      if (id !== request || !results.isConnected) return
+      matched = all.flat().filter(row => (scope.value === 'all' || !row.legacy) && (!type.value || row.category === type.value)
+        && (!form.value || row.answer.kind === form.value)
+        && matches(needle, [row.id, row.family, row.display.text, row.question_type, row.translation, ...row.answer.full,
+          ...(row.vocabulary ?? []).map(word => word.term)]))
+      current = 1
+      status.textContent = `${count(matched.length)}문항${matched.length === 0 ? ' · 조건에 맞는 문항이 없습니다.' : ''}`
+      showPage()
+    } catch (error) {
+      if (id !== request || !results.isConnected) return
+      status.textContent = '문항을 불러오지 못했습니다.'
+      const retry = element('button', { type: 'button' }, '다시 시도')
+      retry.addEventListener('click', update)
+      results.replaceChildren(retry)
+      console.error(error)
+    }
+  }
+  query.addEventListener('input', () => {
+    clearTimeout(debounce)
+    debounce = setTimeout(update, 140)
+  })
+  for (const control of [level, type, form, scope]) control.addEventListener('change', update)
+  queueMicrotask(update)
+  return section('영어 문항 도감', paragraph(`새 작전 은행 ${count(bank.total)}문항 · 기존 저장용 중복 ${bank.legacy}문항. 기준 시간은 타이머가 붙을 때 쓰는 문항별 값입니다.`, 'meta'),
+    element('div', { class: 'toolbar' }, queryField, levelField, typeField, formField, scopeField), status, results,
+    details('전체 문항 분포', questionMatrix(bank)))
+}
+
+function routeView({ routes, regions, nodes, protocols, expedition }) {
+  const stops = routes.map(({ depth, nodes }) => card(element('h3', {}, depth === 0 ? '출발' : `${depth}구역`),
+    element('ul', { class: 'route-nodes' }, nodes.map(node => element('li', {},
+      `${node.label}${node.count > 1 ? ` ×${node.count}` : ''}`,
+      element('span', {}, [node.name, node.band.join('–')].filter(Boolean).join(' · ')))))))
+  return [section('구역별 등장 후보', paragraph('영어 범위 표기는 출격에서 최소 A1·최대 C2를 선택했을 때의 예시입니다.', 'meta'),
+    element('div', { class: 'entries route-list' }, stops)),
+  section('노드와 보급', paragraph(`상점은 ${expedition.shops.join('·')}구역에 등장합니다. 상점 하나에서 최대 ${expedition.transactions}번 거래할 수 있으며, 협상 정답은 할인율을 20%p 올립니다. 작전당 휴식 수리 ${expedition.repair}회.`, 'meta'),
+    table('노드 분류', ['종류', '명칭', '역할'], nodes)),
+  section('지역·이벤트', element('div', { class: 'columns' }, regions.map(area => card(element('h3', {}, area.name),
+    area.rest && paragraph(`휴식 체력 최대 +${area.rule === 'radiation' ? 9 : 12}`, 'meta'),
+    area.rule === 'radiation' && paragraph('적 공격이 거는 부식 +1', 'meta'),
+    pairs(area.events), paragraph(`추첨 가중치가 붙는 보상 · ${area.drops.join(' · ')}`, 'meta')))),
+    paragraph('이벤트 조사나 함정 해제에 성공하면 보상을 고릅니다. 오답 피해는 이벤트 4, 함정 6입니다. 위상 잠금은 문항 정답 또는 위상 키로 해제합니다.', 'meta')),
+  section('지역 프로토콜', table('지역 프로토콜', ['이름', '효과', '출현'], protocols.map(row => [row.name, row.description,
+    row.active ? '브라우저판' : '다른 모드'])))]
+}
+
+function craftView({ recipes }) {
+  return section('제작·진화', paragraph('무기와 방어구는 합금 조각 1개와 7·14·21크레딧으로 최대 +3까지 강화합니다. 제작·강화·분해·잠금 해제 중 한 번을 고르면 그 제작 구역은 완료됩니다.', 'meta'),
+    table('전체 제작법', ['제작법', '결과', '크레딧', '재료', '필요 장비', '기타 조건'], recipes.map(row => [row.name, row.result,
+      row.cost, row.materials.map(([name, value]) => `${name} ×${value}`).join(' · '), row.base ?? '—',
+      [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
+}
+
+const pages = { overview, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
+
+async function start() {
+  const response = await fetch(new URL('data.json', import.meta.url))
+  if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
+  const data = await response.json()
+  document.querySelector('#version').textContent = `브라우저판 ${data.version} · 문항은행 ${data.bank_revision}`
+  const tabs = document.querySelectorAll('.tabs a')
+  function render() {
+    const [target, query] = location.hash.slice(1).split('?')
+    const name = Object.hasOwn(pages, target) ? target : 'overview'
+    for (const tab of tabs) {
+      if (tab.hash === `#${name}`) tab.setAttribute('aria-current', 'page')
+      else tab.removeAttribute('aria-current')
+    }
+    view.replaceChildren(...[pages[name](data, new URLSearchParams(query))].flat())
+    window.scrollTo(0, 0)
+  }
+  window.addEventListener('hashchange', render)
+  render()
+}
+
+start().catch(error => {
+  view.replaceChildren(element('p', { role: 'alert' }, '도감을 불러오지 못했습니다. 새로고침해 주세요.'))
+  console.error(error)
+})
