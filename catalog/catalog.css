@@ -92,6 +92,9 @@ button:disabled { opacity: .5; cursor: default; }
 .count { color: var(--muted); font-size: .88rem; }
 .card-header { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; }
 .card-header h3 { overflow-wrap: anywhere; }
+.catalog-item-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.catalog-item-art { display: block; width: 47px; height: 47px; flex: none; object-fit: contain;
+  padding: 2px; border: 1px solid var(--line); border-radius: 6px; }
 .eyebrow, .source { color: var(--muted); }
 .price { font-size: .86rem; font-weight: 700; flex: 0 0 auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }

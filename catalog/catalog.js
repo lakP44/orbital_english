@@ -140,10 +140,13 @@ function itemCard(item) {
   const modifiers = Object.entries(item.stats ?? {}).map(([key, value]) => `${stats[key] ?? key} +${value}${['crit', 'evasion'].includes(key) ? '%p' : ''}`)
   const summary = item.abilities?.[0]
   const weights = Object.entries(item.weights).map(([source, weight]) => `${source} ${weight}`)
+  const art = new URL(`../assets/items/${item.id}.webp`, import.meta.url)
   return card(element('div', { class: 'card-header' },
-    element('div', {}, paragraph([`${rarities[item.rarity]} ${slots[item.slot]}`, item.unique && '고유', item.sealed && '잠금',
-      !item.active && '다른 모드'].filter(Boolean).join(' · '), 'eyebrow'),
-      element('h3', {}, item.name)), item.shop && element('span', { class: 'price' }, `상점 ${item.price} CR`)),
+    element('div', { class: 'catalog-item-heading' },
+      element('img', { class: 'catalog-item-art', src: art.href, alt: '', width: 128, height: 128, loading: 'lazy', decoding: 'async' }),
+      element('div', {}, paragraph([`${rarities[item.rarity]} ${slots[item.slot]}`, item.unique && '고유', item.sealed && '잠금',
+        !item.active && '다른 모드'].filter(Boolean).join(' · '), 'eyebrow'),
+        element('h3', {}, item.name))), item.shop && element('span', { class: 'price' }, `상점 ${item.price} CR`)),
   item.role && element('p', { class: 'weapon-role' }, item.role),
   modifiers.length > 0 && chips(modifiers),
   paragraph(item.sources.join(' · ') || '별도 획득 조건은 상세에서 확인', 'source'),
@@ -357,7 +360,7 @@ function craftView({ recipes }) {
 const pages = { overview, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
 
 async function start() {
-  const response = await fetch(new URL('data.json?combat=10', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?combat=11', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   document.querySelector('#version').textContent = `브라우저판 ${data.version} · 문항은행 ${data.bank_revision}`
