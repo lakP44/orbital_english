@@ -70,6 +70,17 @@ function questionMatrix(bank) {
   ]), { style: 'matrix', totals: ['합계', ...types.map(type => questionLink(totalFor(type), '', type)), questionLink(bank.total)] })
 }
 
+function grammarMatrix(bank) {
+  const data = Object.entries(bank.grammar_counts ?? {}).map(([topic, counts]) => {
+    const values = bank.levels.map(level => counts[level] ?? 0)
+    return { topic, values, total: values.reduce((sum, value) => sum + value, 0) }
+  }).sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic, 'ko'))
+  return table('문법 항목별 문항 수', ['항목', ...bank.levels, '합계'], data.map(({ topic, values, total }) => [
+    link(topic, `#questions?level=&type=grammar&topic=${encodeURIComponent(topic)}`),
+    ...values.map(value => value ? count(value) : '—'), count(total),
+  ]), { style: 'matrix' })
+}
+
 function overview(data) {
   const entries = [['아이템', data.items.length, '#items', '장비·부품·보급·재료'],
     ['적', data.enemies.length, '#enemies', `브라우저 출현 ${data.enemies.filter(enemy => enemy.area).length}종`],
@@ -77,7 +88,9 @@ function overview(data) {
   return [element('div', { class: 'numbers' }, entries.map(([name, total, target, note]) => element('div', { class: 'stat' },
     element('a', { href: target }, name, element('strong', {}, count(total))), paragraph(note, 'meta')))),
     section('전투에 영향을 주는 요소', balance(data.combat)),
-    section('영어 문항 분포', questionMatrix(data.bank), paragraph('표의 숫자를 누르면 해당 문항을 열어 볼 수 있습니다.', 'meta'))]
+    section('영어 문항 분포', questionMatrix(data.bank), paragraph('표의 숫자를 누르면 해당 문항을 열어 볼 수 있습니다.', 'meta')),
+    data.bank.grammar_counts && section('문법 항목별 분포', grammarMatrix(data.bank),
+      paragraph('항목을 누르면 해당 문항이 열립니다. 분포표는 문항은행의 수량이며, 작전에서는 구역과 출제 수준에 따라 문항을 고릅니다.', 'meta'))].filter(Boolean)
 }
 
 function combatView({ combat, expedition }) {
@@ -195,7 +208,8 @@ function questionCard(question, categories) {
   const answers = answer.full.map(value => element('li', {}, value))
   return element('article', { class: 'question', 'data-question-id': question.id },
     element('header', {}, element('h3', {}, `${categories[question.category]} · ${question.difficulty}`), element('code', {}, question.id)),
-    paragraph([formats[question.format] ?? question.format, question.question_type, `${question.seconds}초 기준`, question.legacy && '기존 저장용'].filter(Boolean).join(' · '), 'meta'),
+    paragraph([formats[question.format] ?? question.format, question.grammar_topic ?? question.question_type,
+      `${question.seconds}초 기준`, question.legacy && '기존 저장용'].filter(Boolean).join(' · '), 'meta'),
     question.passage ? details(`지문 보기 · 이 지문의 ${question.passage.number}/${question.passage.total}번 문항`, text) : text,
     paragraph(display.task), display.cue && paragraph(display.cue, 'meta'),
     answer.choices && element('ol', {}, answer.choices.map(choice => element('li', {}, choice))),
@@ -209,6 +223,7 @@ function questionsView({ bank }, params) {
   const [queryField, query] = search('문항 검색', '문장·정답·표현·문항 ID')
   const [levelField, level] = picker('영어 수준', [['', '전체'], ...bank.levels.map(value => [value, value])], params.get('level') ?? 'A1')
   const [typeField, type] = picker('유형', [['', '전체'], ...Object.entries(bank.categories)], params.get('type'))
+  const [topicField, topic] = picker('문법 항목', [['', '전체'], ...Object.keys(bank.grammar_counts ?? {}).map(name => [name, name])], params.get('topic'))
   const [formField, form] = picker('답변 방식', [['', '전체'], ['choice', '객관식'], ['exact', '직접 입력']])
   const [scopeField, scope] = picker('문항 범위', [['active', '신규 작전'], ['all', '기존 저장용 포함']])
   const status = element('p', { class: 'count', role: 'status' })
@@ -245,13 +260,15 @@ function questionsView({ bank }, params) {
     const id = ++request
     const levels = level.value ? [level.value] : bank.levels
     const needle = normalize(query.value)
+    topicField.hidden = type.value !== 'grammar'
     status.textContent = '문항을 불러오는 중입니다.'
     try {
       const all = await Promise.all(levels.map(loadLevel))
       if (id !== request || !results.isConnected) return
       matched = all.flat().filter(row => (scope.value === 'all' || !row.legacy) && (!type.value || row.category === type.value)
+        && (type.value !== 'grammar' || !topic.value || row.grammar_topic === topic.value)
         && (!form.value || row.answer.kind === form.value)
-        && matches(needle, [row.id, row.family, row.display.text, row.question_type, row.translation, ...row.answer.full,
+        && matches(needle, [row.id, row.family, row.display.text, row.grammar_topic, row.question_type, row.translation, ...row.answer.full,
           ...(row.vocabulary ?? []).map(word => word.term)]))
       current = 1
       status.textContent = `${count(matched.length)}문항${matched.length === 0 ? ' · 조건에 맞는 문항이 없습니다.' : ''}`
@@ -269,10 +286,10 @@ function questionsView({ bank }, params) {
     clearTimeout(debounce)
     debounce = setTimeout(update, 140)
   })
-  for (const control of [level, type, form, scope]) control.addEventListener('change', update)
+  for (const control of [level, type, form, scope, topic]) control.addEventListener('change', update)
   queueMicrotask(update)
   return section('영어 문항 도감', paragraph(`새 작전 은행 ${count(bank.total)}문항 · 기존 저장용 중복 ${bank.legacy}문항. 기준 시간은 타이머가 붙을 때 쓰는 문항별 값입니다.`, 'meta'),
-    element('div', { class: 'toolbar' }, queryField, levelField, typeField, formField, scopeField), status, results,
+    element('div', { class: 'toolbar' }, queryField, levelField, typeField, topicField, formField, scopeField), status, results,
     details('전체 문항 분포', questionMatrix(bank)))
 }
 
