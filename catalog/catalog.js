@@ -90,7 +90,7 @@ function overview(data) {
     section('전투에 영향을 주는 요소', balance(data.combat)),
     section('영어 문항 분포', questionMatrix(data.bank), paragraph('표의 숫자를 누르면 해당 문항을 열어 볼 수 있습니다.', 'meta')),
     data.bank.grammar_counts && section('문법 항목별 분포', grammarMatrix(data.bank),
-      paragraph('항목을 누르면 해당 문항이 열립니다. 분포표는 문항은행의 수량이며, 작전에서는 구역과 출제 수준에 따라 문항을 고릅니다.', 'meta'))].filter(Boolean)
+      paragraph('항목을 누르면 해당 문항이 열립니다. 표는 문항은행의 보유 수량입니다. 새 작전에서는 같은 수준의 여러 문법 항목을 고르게 뽑습니다.', 'meta'))].filter(Boolean)
 }
 
 function combatView({ combat, expedition }) {
