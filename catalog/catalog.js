@@ -85,7 +85,9 @@ function overview(data) {
   const entries = [['아이템', data.items.length, '#items', '장비·부품·보급·재료'],
     ['적', data.enemies.length, '#enemies', `브라우저 출현 ${data.enemies.filter(enemy => enemy.area).length}종`],
     ['영어 문항', data.bank.total, '#questions', 'A1–C2 신규 작전 은행'], ['제작법', data.recipes.length, '#craft', '제작·진화']]
-  return [section('전투 한 턴', element('div', { class: 'group turn-guide' },
+  return [data.story && section('마지막 송신', card(element('h3', {}, data.story.title), paragraph(data.story.premise),
+    link('작전 서사 보기', '#story'))),
+    section('전투 한 턴', element('div', { class: 'group turn-guide' },
     element('ol', {}, ['행동을 고릅니다', '영어 문제를 풉니다', '내 행동 뒤 살아남은 적이 공격합니다'].map(step => element('li', {}, step))),
     paragraph('이 턴에 적을 쓰러뜨리면 예고된 공격이 오지 않습니다.'),
     link('전투 규칙과 용어 찾기', '#combat'))),
@@ -94,6 +96,17 @@ function overview(data) {
     section('영어 문항 분포', questionMatrix(data.bank), paragraph('표의 숫자를 누르면 해당 문항을 열어 볼 수 있습니다.', 'meta')),
     data.bank.grammar_counts && section('문법 항목별 분포', grammarMatrix(data.bank),
       paragraph('항목을 누르면 해당 문항이 열립니다. 표는 문항은행의 보유 수량입니다. 새 작전에서는 같은 수준의 여러 문법 항목을 고르게 뽑습니다.', 'meta'))].filter(Boolean)
+}
+
+function storyView({ story }) {
+  if (!story) return section('작전 서사', paragraph('이 작전의 서사 자료가 없습니다.'))
+  return [section('마지막 송신', card(element('h3', {}, story.title), paragraph(story.premise),
+    paragraph(story.mission, 'meta'))),
+    section('구역 기록', element('div', { class: 'columns' }, Object.values(story.regions).map(region =>
+      card(element('h3', {}, region.title), paragraph(region.intro)))),
+    details('널 섹터의 단서', paragraph(story.secret))),
+    section('결말 기록', paragraph('최종 보스에 따라 송신 기록이 달라집니다.', 'meta'),
+      details('AXIOM', paragraph(story.endings.sovereign)), details('ZERO', paragraph(story.endings.terminus)))]
 }
 
 function combatQuestions(questions) {
@@ -140,22 +153,22 @@ function itemCard(item) {
   const modifiers = Object.entries(item.stats ?? {}).map(([key, value]) => `${stats[key] ?? key} +${value}${['crit', 'evasion'].includes(key) ? '%p' : ''}`)
   const summary = item.abilities?.[0]
   const weights = Object.entries(item.weights).map(([source, weight]) => `${source} ${weight}`)
-  const art = new URL(`../assets/items/${item.id}.webp`, import.meta.url)
+  const art = new URL(`../assets/items/${item.id}.webp?v=12`, import.meta.url)
   return card(element('div', { class: 'card-header' },
     element('div', { class: 'catalog-item-heading' },
-      element('img', { class: 'catalog-item-art', src: art.href, alt: '', width: 128, height: 128, loading: 'lazy', decoding: 'async' }),
+      element('img', { class: 'catalog-item-art', 'data-item': item.id, 'data-rarity': item.rarity, src: art.href, alt: '', width: 128, height: 128,
+        loading: 'lazy', decoding: 'async' }),
       element('div', {}, paragraph([`${rarities[item.rarity]} ${slots[item.slot]}`, item.unique && '고유', item.sealed && '잠금',
         !item.active && '다른 모드'].filter(Boolean).join(' · '), 'eyebrow'),
         element('h3', {}, item.name))), item.shop && element('span', { class: 'price' }, `상점 ${item.price} CR`)),
-  item.role && element('p', { class: 'weapon-role' }, item.role),
+  (item.role || summary) && paragraph(item.role || summary, 'item-role'),
   modifiers.length > 0 && chips(modifiers),
   paragraph(item.sources.join(' · ') || '별도 획득 조건은 상세에서 확인', 'source'),
   item.min_depth && paragraph(`부품 보상·상점 후보 ${item.min_depth}구역부터`, 'source'),
-  item.role ? pairs([['발동 효과', item.abilities?.join(' · ') || item.description]])
-    : summary && paragraph(summary, 'small'),
   item.notes.length > 0 && paragraph(item.notes.join(' · '), 'note'),
   details('전체 효과와 획득 조건', paragraph(item.description), paragraph(`판매가 ${item.sale} CR`, 'meta'),
     item.recipe_cost && paragraph(item.recipe_cost, 'meta'),
+    item.former_name && paragraph(`이전 이름 · ${item.former_name}`, 'meta'),
     weights.length > 0 && paragraph(`보상 추첨 가중치 · ${weights.join(' · ')}`, 'meta'),
     paragraph(`아이템 ID ${item.id}`, 'meta')))
 }
@@ -176,7 +189,7 @@ function itemsView({ items }) {
     const input = normalize(query.value)
     const found = items.filter(item => (!slot.value || item.slot === slot.value) && (!rarity.value || item.rarity === rarity.value)
       && (!build.value || item.build === build.value)
-      && matches(input, [item.name, item.id, item.description, ...item.sources, builds[item.build],
+      && matches(input, [item.name, item.former_name, item.id, item.role, item.description, ...item.sources, builds[item.build],
         ...Object.keys(item.stats ?? {}).map(key => stats[key])])).sort((a, b) => compare[order.value](a, b) || byName(a, b))
     status.textContent = `${count(found.length)} / ${count(items.length)}종`
     list.replaceChildren(...found.map(itemCard))
@@ -190,8 +203,10 @@ function itemsView({ items }) {
 function enemyCard(enemy) {
   return card(
     paragraph(enemy.area ?? '다른 모드에서 출현', 'eyebrow'),
-    element('h4', {}, enemy.name),
-    paragraph(enemy.behavior),
+    element('div', { class: 'enemy-identity' }, element('img', { src: `../${enemy.image}`, alt: '', width: '88', height: '88', loading: 'lazy' }),
+      element('div', {}, element('h4', {}, enemy.name), paragraph(enemy.lore ?? enemy.behavior))),
+    paragraph(enemy.threat ?? enemy.behavior, 'enemy-threat'),
+    enemy.moves?.length && paragraph(`기술 · ${enemy.moves.join(' · ')}`, 'enemy-moves'),
     element('p', { class: 'response' }, element('strong', {}, '대응'), enemy.response),
     chips([`체력 ${enemy.hp}`, `공격력 ${enemy.attack}`, `방어력 ${enemy.defense}`]),
     details('공격 패턴과 난이도별 수치', paragraph(enemy.pattern),
@@ -357,10 +372,10 @@ function craftView({ recipes }) {
       [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
 }
 
-const pages = { overview, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
+const pages = { overview, story: storyView, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
 
 async function start() {
-  const response = await fetch(new URL('data.json?combat=11', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=13', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   document.querySelector('#version').textContent = `브라우저판 ${data.version} · 문항은행 ${data.bank_revision}`

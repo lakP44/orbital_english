@@ -1,0 +1,26 @@
+:is(.item-art, .catalog-item-art)[data-rarity=legendary] {
+  --item-glow: #e5b674a6;
+}
+
+:is(.item-art, .catalog-item-art)[data-rarity=mythic] {
+  --item-glow: #a192f6bd;
+}
+
+:is(.item-art, .catalog-item-art)[data-item=abyss_dissolver] { --item-glow: #b6eb73b0; }
+:is(.item-art, .catalog-item-art)[data-item=null_verdict] { --item-glow: #b486f2c4; }
+:is(.item-art, .catalog-item-art)[data-item=redline_cannon] { --item-glow: #f08ba6bf; }
+:is(.item-art, .catalog-item-art)[data-item=counter_capacitor] { --item-glow: #75c5f5c2; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.item-art, .catalog-item-art):is([data-rarity=legendary], [data-rarity=mythic]) {
+    animation: item-energy-pulse 1.65s ease-in-out;
+  }
+  .challenge-shell[data-work] .item-art {
+    animation: none;
+  }
+}
+
+@keyframes item-energy-pulse {
+  0%, 100% { filter: none; transform: none; }
+  53% { filter: brightness(1.22) drop-shadow(0 0 4px var(--item-glow)); transform: translateY(-1px); }
+}
