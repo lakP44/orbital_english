@@ -102,6 +102,8 @@ function storyView({ story }) {
   if (!story) return section('작전 서사', paragraph('이 작전의 서사 자료가 없습니다.'))
   return [section('마지막 송신', card(element('h3', {}, story.title), paragraph(story.premise),
     paragraph(story.mission, 'meta'))),
+    ...(story.language ? [section('옛 항법망의 교신', paragraph(story.language.origin),
+      paragraph(story.language.combat), paragraph(story.language.records))] : []),
     section('구역 기록', element('div', { class: 'columns' }, Object.values(story.regions).map(region =>
       card(element('h3', {}, region.title), paragraph(region.intro)))),
     details('널 섹터의 단서', paragraph(story.secret))),
