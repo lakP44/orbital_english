@@ -90,3 +90,8 @@
 .challenge-shell .question-panel :is(.encounter-jump,.encounter-confirm,[data-card-letter]):focus-visible {
   outline: 3px solid #1686b0; outline-offset: 2px;
 }
+.challenge-shell .rehearsal {margin-block: 12px; padding-block: 8px}
+.challenge-shell .rehearsal summary {cursor: pointer; padding-block: 6px; font-weight: 650}
+.challenge-shell .rehearsal label {display: grid; gap: 4px; margin-block: 10px}
+.challenge-shell .rehearsal textarea {width: 100%; max-width: 42rem; font: inherit; resize: vertical}
+.challenge-shell .rehearsal button {min-height: 44px}
