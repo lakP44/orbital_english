@@ -12,89 +12,144 @@
     element.textContent = label
     return element
   }
+  const artBase = new URL('./', document.currentScript.src)
+  const places = new Set(['dock', 'shop', 'workshop', 'rest', 'event', 'treasure', 'trap', 'secret', 'passage'])
+  const actions = {
+    defend:'guard', barrier:'guard', fortify:'guard', counter:'counter',
+    strong:'strong', pierce:'pierce', hint:'hint', repair_hud:'repair',
+    surge:'overload', overdrive:'overload', heat_collapse:'overload'
+  }
+  const stage = document.createElement('div')
+  stage.className = 'encounter-stage'
+  stage.setAttribute('aria-hidden', 'true')
+  const opponent = document.createElement('img')
+  opponent.className = 'encounter-opponent'
+  opponent.alt = ''
+
+  function showScene(mission) {
+    if (!mission || !mission.dataset.site) { stage.remove(); return }
+    const state = mission.dataset
+    const panel = mission.querySelector('.question-panel')
+    const field = mission.querySelector('.battlefield')
+    let name = places.has(state.site) ? state.site : 'passage'
+    let target = panel || mission
+    let enemy = null
+    if ('checkpoint' in state) {
+      name = 'checkpoint'
+    } else if ('evaluation' in state) {
+      stage.remove()
+      return
+    } else if (state.operation !== 'active') {
+      name = state.operation === 'won' ? 'victory' : state.operation === 'returned' ? 'return' : 'failure'
+      target = mission.querySelector('.results-panel') || mission
+    } else if ('reward' in state) {
+      name = 'treasure'
+      target = mission.querySelector('.reward-grid')?.closest('.panel') || mission
+    } else if (state.combat === 'active' && field) {
+      name = actions[state.move] || 'cockpit'
+      enemy = field.querySelector('.enemy-art')?.src
+      if (!enemy && state.contact) {
+        enemy = new URL('../enemies/' + encodeURIComponent(state.contact) + '.webp', artBase).href
+      }
+      target = panel || mission.querySelector('.last-response:has(.turn-summary)') || field
+    } else if ((state.site === 'middle_boss' || state.site === 'final_boss' || state.site === 'hidden_boss') && !field) {
+      name = 'checkpoint'
+    }
+    if (stage.dataset.scene !== name) {
+      stage.dataset.scene = name
+      stage.style.backgroundImage = 'url(' + JSON.stringify(new URL(name + '.webp', artBase).href) + ')'
+    }
+    if (enemy) {
+      if (opponent.src !== enemy) opponent.src = enemy
+      if (opponent.parentNode !== stage) stage.append(opponent)
+    } else if (opponent.parentNode) opponent.remove()
+    if (target.firstElementChild !== stage) target.prepend(stage)
+  }
   function attach(panel, list) {
     const choices = Array.from(list.querySelectorAll('button[data-choice]'))
-    if (!choices.length) return null
-    const toggle = button('손패 펼치기', 'encounter-switch')
-    const hand = document.createElement('div')
-    hand.className = 'encounter-hand'
-    hand.setAttribute('role', 'group')
-    hand.setAttribute('aria-label', '응답 카드 고르기')
-    hand.setAttribute('data-choice-set', '')
-    list.before(toggle)
-    list.after(hand)
-    const face = document.createElement('article')
-    face.className = 'encounter-face'
-    const label = document.createElement('div')
-    label.className = 'encounter-card-name'
-    const answer = document.createElement('p')
-    answer.id = 'encounter-answer'
-    answer.className = 'encounter-answer'
-    face.append(label, answer)
-    list.prepend(face)
-    const enemy = panel.closest('.mission-primary')?.querySelector('.battlefield .enemy-art')
-    if (enemy) list.style.setProperty('--encounter-enemy', 'url(' + JSON.stringify(enemy.src) + ')')
-    let active = 0
-    let open = false
-    const letters = choices.map((choice, i) => {
-      const name = i < 26 ? String.fromCharCode(65 + i) : String(i + 1)
-      choice.dataset.cardLabel = name + '　응답 카드'
-      choice.setAttribute('aria-label', name + ' 카드 사용')
-      choice.setAttribute('aria-describedby', answer.id)
-      const tab = button(name, 'encounter-back')
-      tab.setAttribute('aria-label', name + '번 카드 보기')
-      tab.dataset.choice = String(i + 1)
-      tab.onclick = () => select(i)
-      hand.append(tab)
-      return tab
-    })
-    function select(index) {
-      if (!choices[index]) return
-      active = index
-      open = true
-      display()
+    const prompt = panel.querySelector('.question-prompt')
+    if (!choices.length || !prompt) return null
+    const shared = prompt.querySelector('details.shared-passage')
+    if (shared) shared.open = true
+    const returnToChoices = button('보기로 돌아가기 ↓', 'encounter-jump')
+    const readPassage = button('↑ 지문 보기', 'encounter-jump')
+    const confirm = button('이 카드 사용', 'encounter-confirm')
+    prompt.before(returnToChoices)
+    list.after(readPassage, confirm)
+    let active = null
+    let submitting = false
+    panel.dataset.encounterPhase = 'contact'
+    for (const [index, choice] of choices.entries()) {
+      choice.dataset.cardLetter = String.fromCharCode(65 + index)
+      choice.setAttribute('aria-pressed', 'false')
     }
-    function display() {
-      panel.dataset.encounterPhase = open ? 'wait' : 'contact'
-      toggle.textContent = open ? '지문 다시 읽기' : '손패 펼치기'
-      toggle.setAttribute('aria-expanded', String(open))
-      hand.hidden = !open
-      const content = choices[active].querySelector('span[lang]')
-      label.textContent = letters[active].textContent + ' 카드'
-      answer.textContent = content?.textContent || ''
-      answer.lang = content?.lang || 'ko'
-      choices.forEach((choice, i) => {
-        choice.hidden = !open || active !== i
-        letters[i].setAttribute('aria-pressed', String(active === i))
-      })
+    function syncDisabled() {
+      const disabled = !active || active.disabled
+      if (confirm.disabled !== disabled) confirm.disabled = disabled
     }
-    toggle.onclick = () => {
-      open = !open
-      display()
-      if (!open) panel.querySelector('.question-prompt')?.scrollIntoView({block:'nearest'})
+    function select(index, focusChoice = false) {
+      const choice = choices[index]
+      if (!choice || choice.disabled) return
+      active?.setAttribute('aria-pressed', 'false')
+      active = choice
+      active.setAttribute('aria-pressed', 'true')
+      if (focusChoice) active.focus()
+      panel.dataset.encounterPhase = 'wait'
+      syncDisabled()
     }
-    display()
-    return {list, panel, select, destroy() {
-      toggle.remove()
-      hand.remove()
-      face.remove()
-      list.style.removeProperty('--encounter-enemy')
+    // The engine listens at the React root. Pass only the confirmed click to it.
+    function preview(event) {
+      const choice = event.target.closest('button[data-choice]')
+      if (!choice || submitting) return
+      event.stopPropagation()
+      select(choices.indexOf(choice))
+    }
+    list.addEventListener('click', preview, true)
+    confirm.onclick = () => {
+      if (!active || active.disabled || submitting) return
+      submitting = true
+      try { active.click() } finally { submitting = false }
+    }
+    function jump(target) {
+      target.focus({preventScroll:true})
+      target.scrollIntoView({block:'start', behavior:'instant'})
+    }
+    readPassage.onclick = () => jump(returnToChoices)
+    returnToChoices.onclick = () => jump(active || choices[0])
+    function measure() {
+      const needsJump = prompt.offsetHeight + list.offsetHeight > window.innerHeight * 0.75
+      returnToChoices.hidden = readPassage.hidden = !needsJump
+    }
+    const size = new ResizeObserver(measure)
+    size.observe(prompt)
+    size.observe(list)
+    window.addEventListener('resize', measure)
+    measure()
+    syncDisabled()
+    return {list, first:choices[0], select, syncDisabled, destroy() {
+      size.disconnect()
+      window.removeEventListener('resize', measure)
+      list.removeEventListener('click', preview, true)
+      returnToChoices.remove()
+      readPassage.remove()
+      confirm.remove()
       delete panel.dataset.encounterPhase
       for (const choice of choices) {
-        choice.hidden = false
-        delete choice.dataset.cardLabel
-        choice.removeAttribute('aria-label')
-        choice.removeAttribute('aria-describedby')
+        delete choice.dataset.cardLetter
+        choice.removeAttribute('aria-pressed')
       }
     }}
   }
   function sync() {
     const mission = root.querySelector('.challenge-shell[data-screen="mission"]:not([data-work]) .mission-primary')
-    const panel = mission?.querySelector('.battlefield') ? mission.querySelector('.question-panel') : null
+    showScene(mission)
+    const panel = mission && (!mission.hasAttribute('data-evaluation') || mission.hasAttribute('data-checkpoint'))
+      ? mission.querySelector('.question-panel') : null
     const list = panel?.querySelector('.choice-list') ?? null
-    if (deck && deck.list !== list) { deck.destroy(); deck = null }
+    if (deck && (deck.list !== list || deck.first !== list?.querySelector('button[data-choice]'))) { deck.destroy(); deck = null }
     if (lastPanel && lastPanel !== panel) delete lastPanel.dataset.encounterPhase
     if (list && !deck) deck = attach(panel, list)
+    deck?.syncDisabled()
     if (panel && !list && !panel.dataset.encounterPhase) {
       const drafted = Array.from(panel.querySelectorAll('.blank-input,textarea')).some(field => field.value.trim())
       panel.dataset.encounterPhase = drafted ? 'wait' : 'contact'
@@ -117,11 +172,11 @@
   window.addEventListener('keydown', event => {
     if (!deck || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
         !/^[1-9]$/.test(event.key) || document.querySelector('dialog[open]') ||
-        event.target.closest?.('input,textarea,select,nav,.mission-sidebar,button:not(.encounter-back,.encounter-switch,.choice-list .action)')) return
+        event.target.closest?.('input,textarea,select,nav,.mission-sidebar,button:not(.encounter-jump,.encounter-confirm,.choice-list .action)')) return
     event.preventDefault()
     event.stopImmediatePropagation()
-    deck.select(Number(event.key) - 1)
+    deck.select(Number(event.key) - 1, true)
   }, true)
-  new MutationObserver(sync).observe(root, {childList:true, subtree:true, attributes:true, attributeFilter:['data-work','data-screen']})
+  new MutationObserver(sync).observe(root, {childList:true, subtree:true, attributes:true, attributeFilter:['data-work','data-screen','disabled','src','data-site','data-operation','data-combat','data-contact','data-move','data-reward','data-checkpoint','data-evaluation']})
   sync()
 })()
