@@ -7,7 +7,7 @@ const builds = { attack: '공격', defense: '방어·반격', critical: '치명�
 const stats = { attack: '공격력', defense: '방어력', hp: '최대 체력', crit: '치명타 확률', crit_bonus: '치명타 추가 피해',
   evasion: '회피율', armor_pierce: '방어 무시', heal: '소모품 추가 회복', victory_credits: '승리 크레딧', load: '부하' }
 const formats = { choice: '선택', cloze: '빈칸', sentence_order: '어순', interpretation: '뜻 고르기', word_meaning: '문맥 속 뜻',
-  sentence_meaning: '문장 해석', passage_reading: '지문 독해' }
+  sentence_meaning: '문장 해석', passage_reading: '지문 독해', guided_reply: '답장 작성' }
 
 function element(tag, attributes = {}, ...children) {
   const node = document.createElement(tag)
@@ -377,7 +377,7 @@ function craftView({ recipes }) {
 const pages = { overview, story: storyView, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=13', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=14', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   document.querySelector('#version').textContent = `브라우저판 ${data.version} · 문항은행 ${data.bank_revision}`
