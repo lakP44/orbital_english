@@ -102,6 +102,9 @@
       const choice = event.target.closest('button[data-choice]')
       if (!choice || submitting) return
       event.stopPropagation()
+      // Enter or Space on the card already previewed (a click without a pointer) submits it, as the README says.
+      // Submit after this click finishes: a button ignores click() while its own click is still being dispatched.
+      if (choice === active && event.detail === 0) { setTimeout(() => confirm.click()); return }
       select(choices.indexOf(choice))
     }
     list.addEventListener('click', preview, true)
