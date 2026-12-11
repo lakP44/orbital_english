@@ -39,7 +39,7 @@
 
 ## 계정 저장 배포 설정
 
-1. Supabase 프로젝트의 SQL Editor에서 [계정 세이브 SQL](supabase/migrations/20261202000000_account_saves.sql)을 실행합니다.
+1. Supabase 프로젝트의 SQL Editor에서 [계정 세이브 SQL](supabase/migrations/20261202000001_account_saves.sql)을 실행합니다.
 2. Google Auth Platform에서 웹 OAuth 클라이언트를 만듭니다. 승인된 JavaScript 원본에 `https://lakp44.github.io`를 추가하고, 승인된 리디렉션 URI에는 Supabase의 Google 제공업체 화면에 표시된 콜백 주소를 넣습니다. Google 클라이언트 ID와 비밀 키는 Supabase의 Google 제공업체 설정에 입력해 활성화합니다. 공개 사용자에게 제공하려면 Google 앱을 운영 상태로 전환합니다. [Supabase Google 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 3. Supabase Auth의 Site URL과 허용 리디렉션 주소에 `https://lakp44.github.io/orbital_english/`를 지정합니다. 로컬에서 로그인도 테스트하려면 실제로 접속할 로컬 주소를 마지막 `/`까지 추가합니다. [리디렉션 주소 설정](https://supabase.com/docs/guides/auth/redirect-urls)
 4. 소스 저장소의 `web/challenge/account-config.js`에 Supabase 프로젝트 URL과 브라우저용 `sb_publishable_` 키를 입력하고 `npm run build:challenge`로 빌드한 뒤, 빌드 결과를 그대로 GitHub Pages에 배포합니다. 두 값은 빌드한 스크립트에 들어가므로 배포 파일을 따로 고치지 않습니다. 브라우저 설정에는 공개 키만 사용합니다. 두 값이 비어 있으면 이 기기 저장 모드로 동작합니다. [Supabase 키 안내](https://supabase.com/docs/guides/getting-started/api-keys)

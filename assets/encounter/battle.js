@@ -29,13 +29,14 @@
   function showScene(mission) {
     if (!mission || !mission.dataset.site) { stage.remove(); return }
     const state = mission.dataset
+    const bossScene = state.site === 'middle_boss' ? 'quarantine-gate' : state.site === 'final_boss' ? 'gravity-core' : null
     const panel = mission.querySelector('.question-panel')
     const field = mission.querySelector('.battlefield')
     let name = places.has(state.site) ? state.site : 'passage'
     let target = panel || mission
     let enemy = null
     if ('checkpoint' in state) {
-      name = 'checkpoint'
+      name = bossScene || 'checkpoint'
     } else if ('evaluation' in state) {
       stage.remove()
       return
@@ -46,14 +47,14 @@
       name = 'treasure'
       target = mission.querySelector('.reward-grid')?.closest('.panel') || mission
     } else if (state.combat === 'active' && field) {
-      name = actions[state.move] || 'cockpit'
+      name = actions[state.move] || bossScene || 'cockpit'
       enemy = field.querySelector('.enemy-art')?.src
       if (!enemy && state.contact) {
         enemy = new URL('../enemies/' + encodeURIComponent(state.contact) + '.webp', artBase).href
       }
       target = panel || mission.querySelector('.last-response:has(.turn-summary)') || field
     } else if ((state.site === 'middle_boss' || state.site === 'final_boss' || state.site === 'hidden_boss') && !field) {
-      name = 'checkpoint'
+      name = bossScene || 'checkpoint'
     }
     if (stage.dataset.scene !== name) {
       stage.dataset.scene = name
