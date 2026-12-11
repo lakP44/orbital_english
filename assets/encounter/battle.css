@@ -1,3 +1,4 @@
+.challenge-shell:not([data-work]) .mission-primary:has(.battle-commands) .battlefield,
 .challenge-shell:not([data-work]) .mission-primary:has(.battlefield) .question-panel,
 .challenge-shell:not([data-work]) .last-response:has(.turn-summary) {
   scroll-margin-top: calc(var(--bar, 45px) + var(--tabs-height, 0px) + 5px);
@@ -7,7 +8,7 @@
   background: #071528 center / cover no-repeat; image-rendering: pixelated;
   pointer-events: none;
 }
-.mission-primary > .encounter-stage {border-radius: 7px}
+.mission-primary > .encounter-stage, .combat-reference > .encounter-stage {border-radius: 7px}
 .encounter-opponent {
   position: absolute; right: 6%; top: 5%; width: 34%; height: 86%;
   object-fit: contain; image-rendering: pixelated;

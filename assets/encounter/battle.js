@@ -52,7 +52,8 @@
       if (!enemy && state.contact) {
         enemy = new URL('../enemies/' + encodeURIComponent(state.contact) + '.webp', artBase).href
       }
-      target = panel || mission.querySelector('.last-response:has(.turn-summary)') || field
+      target = panel || mission.querySelector('.combat-reference')
+        || mission.querySelector('.last-response:has(.turn-summary)') || field
     } else if ((state.site === 'middle_boss' || state.site === 'final_boss' || state.site === 'hidden_boss') && !field) {
       name = bossScene || 'checkpoint'
     }
@@ -159,8 +160,9 @@
       panel.dataset.encounterPhase = drafted ? 'wait' : 'contact'
     }
     if (lastPanel && !panel) {
-      const impact = mission?.querySelector('.last-response:has(.turn-summary)')
-      if (impact) impact.scrollIntoView({block:'start'})
+      const combat = mission?.querySelector('.battle-commands') && mission.querySelector('.battlefield')
+      const next = combat || mission?.querySelector('.last-response:has(.turn-summary)')
+      next?.scrollIntoView({block:'start'})
     }
     lastPanel = panel
   }
