@@ -374,10 +374,45 @@ function craftView({ recipes }) {
       [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
 }
 
-const pages = { overview, story: storyView, combat: combatView, items: itemsView, enemies: enemiesView, questions: questionsView, route: routeView, craft: craftView }
+function equipment({ surge }) {
+  const [field, input] = search('장비 검색', '이름, 효과, 연사, 실드 등')
+  const list = element('div', {class:'entries'})
+  function render(){
+    const found = Object.entries(surge).filter(([,row])=>normalize(row.join(' ')).includes(normalize(input.value)))
+    list.replaceChildren(...found.map(([id,[name,text]])=>card(
+      element('img',{src:'../assets/items/'+id+'.webp?art=13',alt:'',width:58,height:58}),
+      element('h3',{},name),paragraph(text))))
+    if(!found.length) list.append(paragraph('일치하는 장비가 없습니다.'))
+  }
+  input.addEventListener('input',render)
+  render()
+  return section('자동 전투 장비 · '+Object.keys(surge).length+'종',field,list)
+}
+const guide = () => section('연쇄 공격 · 전투 규칙',
+  paragraph('정답은 기본 피해 5로 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 체력이 0이 되거나 10문항 안에 적을 격파하지 못하면 작전이 끝납니다.'),
+  paragraph('장비는 5개까지 장착합니다. 공격 횟수, 자원 획득, 탄환 피해, 추가 피해를 차례대로 계산합니다. 실드와 크레딧은 다음 전투에도 남습니다.'),
+  paragraph('전투가 끝나면 장비 하나를 고르거나 10 크레딧을 받습니다. 새로고침은 4 크레딧부터 시작하고 같은 구역에서 2씩 오릅니다.'))
+const pages = {
+  overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 영어 난이도와 전투 난이도를 따로 정할 수 있습니다.'),
+    paragraph('문항은행 '+count(data.bank.total)+'문항 · 장비 '+Object.keys(data.surge).length+'종 · 적 '+data.enemies.length+'종'))],
+  story: storyView, combat:guide, items:equipment,
+  enemies:({enemies})=>section('정거장의 적',paragraph('적의 체력은 구역과 전투 난이도에 따라 달라집니다. 경로를 고를 때 확인하세요.'),
+    element('div',{class:'entries'},enemies.map(e=>card(element('img',{src:'../assets/enemies/'+e.id+'.webp',alt:'',width:94,height:94}),
+      element('h3',{},e.name),paragraph(e.lore || e.area))))),
+  questions: questionsView,
+  route:()=>section('경로 선택',pairs([
+    ['교전','장비 선택과 8 크레딧. 정예 및 중간 보스는 18 크레딧.'],
+    ['상점 · 교역소','구매 16 크레딧, 판매 6 크레딧. 장비가 가득 차면 교체할 장비를 선택합니다.'],
+    ['휴식 · 연결 통로','체력 12 회복 또는 12 크레딧.'],
+    ['조난 무전 · 파손된 선실','체력 3을 써서 장비를 찾거나 12 크레딧을 받습니다.'],
+    ['보급 상자 · 비밀 항로','장비 하나를 선택합니다. 비밀 항로에서 숨은 보스를 만날 수 있습니다.']])),
+  legacy:data=>[section('이전 규칙으로 시작한 세이브 전용',paragraph('아래 자료는 기존 작전을 이어할 때만 적용됩니다.')),
+    ...[overview,combatView,itemsView,enemiesView,routeView,craftView].flatMap(render=>render(data))],
+  craft:craftView
+}
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=14', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=15', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
