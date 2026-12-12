@@ -388,6 +388,7 @@ function equipment({ surge, surge_rarity: { items, tiers } }) {
   input.addEventListener('input',render)
   render()
   return section('자동 전투 장비 · '+Object.keys(surge).length+'종',
+    paragraph('일반 보상은 현재 장비와 연계되는 후보, 무작위 후보, 다른 계열 후보를 차례로 찾습니다. 등급을 먼저 뽑기 때문에 해당 등급에 원하는 조합이 없을 수도 있습니다.'),
     paragraph('한 칸당 기본 확률 · '+tiers.map(([name,p])=>name+' '+p+'%').join(' · ')),
     paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),field,list)
 }
