@@ -374,19 +374,22 @@ function craftView({ recipes }) {
       [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
 }
 
-function equipment({ surge }) {
-  const [field, input] = search('장비 검색', '이름, 효과, 연사, 실드 등')
+function equipment({ surge, surge_rarity: { items, tiers } }) {
+  const grade = id => tiers[items[id]][0]
+  const [field, input] = search('장비 검색', '이름, 등급, 효과, 연사, 실드 등')
   const list = element('div', {class:'entries'})
   function render(){
-    const found = Object.entries(surge).filter(([,row])=>normalize(row.join(' ')).includes(normalize(input.value)))
+    const found = Object.entries(surge).filter(([id,row])=>normalize([grade(id),...row].join(' ')).includes(normalize(input.value)))
     list.replaceChildren(...found.map(([id,[name,text]])=>card(
       element('img',{src:'../assets/items/'+id+'.webp?art=13',alt:'',width:58,height:58}),
-      element('h3',{},name),paragraph(text))))
+      element('h3',{},element('span',{class:'sg-grade','data-grade':items[id]},grade(id)),name),paragraph(text))))
     if(!found.length) list.append(paragraph('일치하는 장비가 없습니다.'))
   }
   input.addEventListener('input',render)
   render()
-  return section('자동 전투 장비 · '+Object.keys(surge).length+'종',field,list)
+  return section('자동 전투 장비 · '+Object.keys(surge).length+'종',
+    paragraph('한 칸당 기본 확률 · '+tiers.map(([name,p])=>name+' '+p+'%').join(' · ')),
+    paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),field,list)
 }
 const guide = () => section('연쇄 공격 · 전투 규칙',
   paragraph('정답은 기본 피해 5로 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 체력이 0이 되거나 10문항 안에 적을 격파하지 못하면 작전이 끝납니다.'),
@@ -412,7 +415,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=15', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=16', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
