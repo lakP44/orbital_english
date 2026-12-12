@@ -1,5 +1,5 @@
 :is(.item-art, .catalog-item-art) {
-  image-rendering: pixelated;
+  image-rendering: auto;
   border: 1px solid var(--item-rim, #4b6073);
   border-radius: 5px;
   background: radial-gradient(circle, #334a60, #172331 72%);
