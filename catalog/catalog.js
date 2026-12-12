@@ -392,8 +392,8 @@ function equipment({ surge, surge_rarity: { items, tiers } }) {
     paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),field,list)
 }
 const guide = () => section('연쇄 공격 · 전투 규칙',
-  paragraph('정답은 기본 피해 5로 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 체력이 0이 되거나 10문항 안에 적을 격파하지 못하면 작전이 끝납니다.'),
-  paragraph('장비는 5개까지 장착합니다. 공격 횟수, 자원 획득, 탄환 피해, 추가 피해를 차례대로 계산합니다. 실드와 크레딧은 다음 전투에도 남습니다.'),
+  paragraph('정답을 맞히면 기본 공격력 5로 1회 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 체력이 0이 되거나 10문항 안에 적을 격파하지 못하면 작전이 끝납니다.'),
+  paragraph('장비는 5개까지 장착합니다. 공격력 11로 2회 공격하면 총 피해는 22입니다. 추가 피해는 마지막에 더합니다. 실드와 크레딧은 다음 전투에도 남습니다.'),
   paragraph('전투가 끝나면 장비 하나를 고르거나 10 크레딧을 받습니다. 새로고침은 4 크레딧부터 시작하고 같은 구역에서 2씩 오릅니다.'))
 const pages = {
   overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 영어 난이도와 전투 난이도를 따로 정할 수 있습니다.'),
@@ -415,7 +415,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=16', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=17', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
