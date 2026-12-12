@@ -155,7 +155,7 @@ function itemCard(item) {
   const modifiers = Object.entries(item.stats ?? {}).map(([key, value]) => `${stats[key] ?? key} +${value}${['crit', 'evasion'].includes(key) ? '%p' : ''}`)
   const summary = item.abilities?.[0]
   const weights = Object.entries(item.weights).map(([source, weight]) => `${source} ${weight}`)
-  const art = new URL(`../assets/items/${item.id}.webp?art=14`, import.meta.url)
+  const art = new URL(`../assets/items/${item.id}.webp?art=15`, import.meta.url)
   return card(element('div', { class: 'card-header' },
     element('div', { class: 'catalog-item-heading' },
       element('img', { class: 'catalog-item-art', 'data-item': item.id, 'data-rarity': item.rarity, src: art.href, alt: '', width: 128, height: 128,
@@ -382,7 +382,7 @@ function equipment({ surge, surge_rarity: { items, tiers } }) {
   function render(){
     const found = Object.entries(surge).filter(([id,row])=>normalize([grade(id),...row].join(' ')).includes(normalize(input.value)))
     list.replaceChildren(...found.map(([id,[name,text]])=>card(
-      element('img',{src:'../assets/items/'+id+'.webp?art=14',alt:'',width:58,height:58}),
+      element('img',{src:'../assets/items/'+id+'.webp?art=15',alt:'',width:58,height:58}),
       element('h3',{},element('span',{class:'sg-grade','data-grade':items[id]},grade(id)),name),paragraph(text))))
     if(!found.length) list.append(paragraph('일치하는 장비가 없습니다.'))
   }
@@ -418,7 +418,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=18', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=19', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
