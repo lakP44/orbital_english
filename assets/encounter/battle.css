@@ -92,3 +92,13 @@
 .challenge-shell .question-panel :is(.encounter-jump,.encounter-confirm,[data-card-letter]):focus-visible {
   outline: 3px solid #99d8f3; outline-offset: 2px;
 }
+
+.challenge-shell .mission-primary[data-intro] .question-panel > .encounter-stage {
+  min-height: 0; height: clamp(78px, 13vw, 120px); aspect-ratio: auto;
+}
+@media (max-width: 680px) {
+  .challenge-shell .question-panel[data-encounter-phase] .encounter-confirm:not(:disabled) {
+    position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3;
+    box-shadow: 0 0 0 4px var(--deck-back, #152437);
+  }
+}
