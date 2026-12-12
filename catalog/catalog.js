@@ -354,7 +354,7 @@ function routeView({ routes, regions, nodes, protocols, expedition }) {
     element('ul', { class: 'route-nodes' }, nodes.map(node => element('li', {},
       `${node.label}${node.count > 1 ? ` ×${node.count}` : ''}`,
       element('span', {}, [node.name, node.band.join('–')].filter(Boolean).join(' · ')))))))
-  return [section('구역별 등장 후보', paragraph('영어 범위 표기는 출격에서 최소 A1·최대 C2를 선택했을 때의 예시입니다.', 'meta'),
+  return [section('구역별 등장 후보', paragraph('이전 규칙으로 A1부터 C2까지 설정한 작전의 예시입니다.', 'meta'),
     element('div', { class: 'entries route-list' }, stops)),
   section('노드와 보급', paragraph(`상점은 ${expedition.shops.join('·')}구역에 등장합니다. 상점 하나에서 최대 ${expedition.transactions}번 거래할 수 있으며, 협상 정답은 할인율을 20%p 올립니다. 작전당 휴식 수리 ${expedition.repair}회.`, 'meta'),
     table('노드 분류', ['종류', '명칭', '역할'], nodes)),
@@ -400,7 +400,7 @@ const guide = () => section('연쇄 공격 · 전투 규칙',
   paragraph('일반 출격 5구역부터는 같은 전투에서 세 번째 정답부터 매 정답에 적 최대 체력의 10%만큼 추가 피해를 줍니다. 오답으로 누적 정답 수가 줄어들지 않습니다.'),
   paragraph('전투가 끝나면 장비 하나를 고르거나 10 크레딧을 받습니다. 새로고침은 4 크레딧부터 시작하고 같은 구역에서 2씩 오릅니다.'))
 const pages = {
-  overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 영어 난이도와 전투 난이도를 따로 정할 수 있습니다.'),
+  overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 일반·짧은 출격에서는 영어 난이도 한 단계를 고릅니다. 보스와 복습, 이벤트도 같은 단계입니다. 전투 난이도는 따로 고릅니다.'),
     paragraph('문항은행 '+count(data.bank.total)+'문항 · 장비 '+Object.keys(data.surge).length+'종 · 적 '+data.enemies.length+'종'))],
   story: storyView, combat:guide, items:equipment,
   enemies:({enemies})=>section('정거장의 적',paragraph('적의 체력은 구역과 전투 난이도에 따라 달라집니다. 경로를 고를 때 확인하세요.'),
@@ -414,7 +414,7 @@ const pages = {
     ['휴식 · 연결 통로','체력 12 회복 또는 12 크레딧.'],
     ['미확인 신호','영어 교신, 복제, 구조 등 10가지 중 하나가 등장합니다. 같은 출격에서는 중복되지 않습니다.'],
     ['미지의 교신','1문제 정답은 희귀, 2연속은 영웅, 3연속은 전설입니다. 다음 문제에 실패하면 이번 보상을 잃습니다.'],
-    ['고대 문명 유적','선택한 최고 난이도 한 문제에 정답을 맞히면 전설 이상 장비를 받습니다.'],
+    ['고대 문명 유적','선택한 영어 단계의 한 문제에 정답을 맞히면 전설 이상 장비를 받습니다.'],
     ['보급 상자 · 비밀 항로','장비 하나를 선택합니다. 비밀 항로에서 숨은 보스를 만날 수 있습니다.']])),
   legacy:data=>[section('이전 규칙으로 시작한 세이브 전용',paragraph('아래 자료는 기존 작전을 이어할 때만 적용됩니다.')),
     ...[overview,combatView,itemsView,enemiesView,routeView,craftView].flatMap(render=>render(data))],
