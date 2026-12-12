@@ -244,7 +244,7 @@ const questionCache = new Map()
 
 function loadLevel(level) {
   if (!questionCache.has(level)) {
-    const promise = fetch(new URL(`questions-${level.toLowerCase()}.json.gz`, import.meta.url)).then(response => {
+    const promise = fetch(new URL(`questions-${level.toLowerCase()}.json.gz?v=15`, import.meta.url)).then(response => {
       if (!response.ok) throw new Error(`문항 파일 ${level}을 읽을 수 없습니다.`)
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
     }).catch(error => {
@@ -270,6 +270,7 @@ function questionCard(question, categories) {
     paragraph(display.task), display.cue && paragraph(display.cue, 'meta'),
     answer.choices && element('ol', {}, answer.choices.map(choice => element('li', {}, choice))),
     details('정답과 해설', element('ol', { 'aria-label': '등록된 정답' }, answers), paragraph(question.feedback),
+      question.skill && paragraph('함께 연습 · '+question.skill+' (묶음 '+(question.group+1)+')','meta'),
       question.example && paragraph(question.example, 'prompt copy'), question.translation && paragraph(question.translation),
       glosses.length > 0 && pairs(glosses), question.evidence?.length > 0 && element('div', {}, element('h3', {}, '본문 근거'),
         question.evidence.map(line => paragraph(line, 'copy')))))
@@ -324,7 +325,7 @@ function questionsView({ bank }, params) {
       matched = all.flat().filter(row => (scope.value === 'all' || !row.legacy) && (!type.value || row.category === type.value)
         && (type.value !== 'grammar' || !topic.value || row.grammar_topic === topic.value)
         && (!form.value || row.answer.kind === form.value)
-        && matches(needle, [row.id, row.family, row.display.text, row.grammar_topic, row.question_type, row.translation, ...row.answer.full,
+        && matches(needle, [row.id, row.family, row.skill, row.display.text, row.grammar_topic, row.question_type, row.translation, ...row.answer.full,
           ...(row.vocabulary ?? []).map(word => word.term)]))
       current = 1
       status.textContent = `${count(matched.length)}문항${matched.length === 0 ? ' · 조건에 맞는 문항이 없습니다.' : ''}`
@@ -344,7 +345,7 @@ function questionsView({ bank }, params) {
   })
   for (const control of [level, type, form, scope, topic]) control.addEventListener('change', update)
   queueMicrotask(update)
-  return section('영어 문항 도감', paragraph(`새 작전 은행 ${count(bank.total)}문항 · 기존 저장용 중복 ${bank.legacy}문항. 기준 시간은 타이머가 붙을 때 쓰는 문항별 값입니다.`, 'meta'),
+  return section('영어 문항 도감', paragraph(`변형 포함 ${count(bank.total)}문항 · ${count(bank.situations)}개 묶음. 이름과 날짜만 다른 문제는 같은 묶음으로 관리하고, 출격할 때 풀지 않은 묶음을 먼저 보여 줍니다. 기존 저장용 ${bank.legacy}문항은 별도입니다.`, 'meta'),
     element('div', { class: 'toolbar' }, queryField, levelField, typeField, topicField, formField, scopeField), status, results,
     details('전체 문항 분포', questionMatrix(bank)))
 }
@@ -399,7 +400,7 @@ const guide = () => section('연쇄 공격 · 전투 규칙',
   paragraph('전투가 끝나면 장비 하나를 고르거나 10 크레딧을 받습니다. 새로고침은 4 크레딧부터 시작하고 같은 구역에서 2씩 오릅니다.'))
 const pages = {
   overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 영어 난이도와 전투 난이도를 따로 정할 수 있습니다.'),
-    paragraph('문항은행 '+count(data.bank.total)+'문항 · 장비 '+Object.keys(data.surge).length+'종 · 적 '+data.enemies.length+'종'))],
+    paragraph('문항은행 '+count(data.bank.situations)+'개 묶음 · 장비 '+Object.keys(data.surge).length+'종 · 적 '+data.enemies.length+'종'))],
   story: storyView, combat:guide, items:equipment,
   enemies:({enemies})=>section('정거장의 적',paragraph('적의 체력은 구역과 전투 난이도에 따라 달라집니다. 경로를 고를 때 확인하세요.'),
     element('div',{class:'entries'},enemies.map(e=>card(element('img',{src:'../assets/enemies/'+e.id+'.webp',alt:'',width:94,height:94}),
@@ -417,7 +418,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=17', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=18', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
