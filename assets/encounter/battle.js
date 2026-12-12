@@ -36,18 +36,18 @@
     let target = panel || mission
     let enemy = null
     if ('checkpoint' in state) {
-      name = bossScene || 'checkpoint'
+      name = bossScene || 'checkpoint-operator'
     } else if ('evaluation' in state) {
       stage.remove()
       return
     } else if (state.operation !== 'active') {
-      name = state.operation === 'won' ? 'victory' : state.operation === 'returned' ? 'return' : 'failure'
+      name = state.operation === 'won' ? 'victory-operator' : state.operation === 'returned' ? 'return' : 'failure'
       target = mission.querySelector('.results-panel') || mission
     } else if ('reward' in state) {
       name = 'treasure'
       target = mission.querySelector('.reward-grid')?.closest('.panel') || mission
     } else if (state.combat === 'active' && field) {
-      name = actions[state.move] || bossScene || 'cockpit'
+      name = bossScene || actions[state.move] || 'cockpit'
       enemy = field.querySelector('.enemy-art')?.src
       if (!enemy && state.contact) {
         enemy = new URL('../enemies/' + encodeURIComponent(state.contact) + '.webp', artBase).href
@@ -55,12 +55,13 @@
       target = panel || mission.querySelector('.combat-reference')
         || mission.querySelector('.last-response:has(.turn-summary)') || field
     } else if ((state.site === 'middle_boss' || state.site === 'final_boss' || state.site === 'hidden_boss') && !field) {
-      name = bossScene || 'checkpoint'
+      name = bossScene || 'checkpoint-operator'
     }
     if (stage.dataset.scene !== name) {
       stage.dataset.scene = name
       stage.style.backgroundImage = 'url(' + JSON.stringify(new URL(name + '.webp', artBase).href) + ')'
     }
+    stage.toggleAttribute('data-boss', Boolean(bossScene && enemy))
     if (enemy) {
       if (opponent.src !== enemy) opponent.src = enemy
       if (opponent.parentNode !== stage) stage.append(opponent)

@@ -380,7 +380,6 @@ async function start() {
   const response = await fetch(new URL('data.json?catalog=14', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
-  document.querySelector('#version').textContent = `브라우저판 ${data.version} · 문항은행 ${data.bank_revision}`
   const tabs = document.querySelectorAll('.tabs a')
   function render() {
     const [target, query] = location.hash.slice(1).split('?')

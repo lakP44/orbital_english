@@ -1,8 +1,19 @@
+:is(.item-art, .catalog-item-art) {
+  border: 1px solid var(--item-rim, #4b6073);
+  border-radius: 5px;
+  background: radial-gradient(circle, #334a60, #172331 72%);
+}
+:is(.item-art, .catalog-item-art)[data-rarity=uncommon] { --item-rim: #609783; }
+:is(.item-art, .catalog-item-art)[data-rarity=rare] { --item-rim: #729ed0; }
 :is(.item-art, .catalog-item-art)[data-rarity=legendary] {
+  --item-rim: #b89ade;
+  box-shadow: inset 0 0 4px #cdaeff77;
   --item-glow: #e5b674a6;
 }
 
 :is(.item-art, .catalog-item-art)[data-rarity=mythic] {
+  --item-rim: #edbd73;
+  box-shadow: inset 0 0 5px #e2ab5a94;
   --item-glow: #a192f6bd;
 }
 

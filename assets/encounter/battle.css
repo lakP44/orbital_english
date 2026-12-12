@@ -13,11 +13,12 @@
   position: absolute; right: 6%; top: 5%; width: 34%; height: 86%;
   object-fit: contain; image-rendering: pixelated;
 }
+.encounter-stage[data-boss] .encounter-opponent { top: 4%; right: 5%; height: 92%; width: 50%; }
 .question-panel[data-encounter-phase=wait] .encounter-opponent {transform:scale(1.045)}
 .challenge-shell .question-panel[data-encounter-phase] {
-  --deck-ink: #132336;
-  --deck-blue: #1b4765;
-  --deck-edge: #b8c7cf;
+  --deck-ink: #eaf1f9;
+  --deck-blue: #235375;
+  --deck-edge: #435b72;
   border: 1px solid #30475d;
   border-radius: 8px;
 }
@@ -28,25 +29,25 @@
   color: #bad1e2; background: transparent; border: 0; padding-inline: 0;
 }
 .challenge-shell .question-panel[data-encounter-phase] .question-body {
-  --page: #fff; --panel: #f8f9f9; --raised: #edf1f3; --bright: #132336;
-  --light: #263c4b; --muted: #4b606f; --mint: #205672; --amber: #855013;
-  --line: #c4d0d6; --line-strong: #7d939f;
+  --page: #101721; --panel: #172333; --raised: #213245; --bright: #eaf1f9;
+  --light: #d3e0ed; --muted: #b1c3d3; --mint: #9bcfe5; --amber: #efc187;
+  --line: #435b72; --line-strong: #738da7;
   padding: 14px 16px 16px; gap: 6px; background: var(--panel); color: var(--deck-ink);
   border-radius: 0 0 7px 7px; min-width: 0;
 }
 .challenge-shell .question-panel[data-encounter-phase] .question-context {
-  color: #334e61; background: var(--panel); border-bottom: 1px solid #d5dfe4; padding-bottom: 5px;
+  color: #bdd0e1; background: var(--panel); border-bottom: 1px solid var(--line); padding-bottom: 5px;
 }
-.challenge-shell .question-panel[data-encounter-phase] :is(.question-threat,.question-cue,.submit-row > span) { color: #475e6e; }
+.challenge-shell .question-panel[data-encounter-phase] :is(.question-threat,.question-cue,.submit-row > span) { color: #bdd0e1; }
 .challenge-shell .question-panel[data-encounter-phase] .question-prompt {
   background: transparent; color: var(--deck-ink); border: 0; border-radius: 0;
   line-height: 1.65; padding: 11px 0 5px; font-size: 1.04rem;
 }
 .challenge-shell .question-panel[data-encounter-phase] .question-prompt :is(p,summary) {color: var(--deck-ink)}
 .challenge-shell .question-panel[data-encounter-phase] .question-prompt .blank-input {
-  color: var(--deck-ink); background: #fff; border-color: #435e71;
+  color: var(--deck-ink); background: #101a27; border-color: #738da7;
 }
-.challenge-shell .question-panel[data-encounter-phase] :is(textarea,input)::placeholder {color:#596d77}
+.challenge-shell .question-panel[data-encounter-phase] :is(textarea,input)::placeholder {color:#a9becf}
 .challenge-shell .question-panel[data-encounter-phase] .question-prompt .question-task {
   color: var(--deck-ink); font-size: 1.12rem; line-height: 1.5;
 }
@@ -57,17 +58,17 @@
 .challenge-shell .question-panel .choice-list button[data-card-letter] {
   display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px;
   align-items: baseline; min-height: 48px; padding: 10px 12px;
-  text-align: left; color: var(--deck-ink); background: #fff;
-  border: 1px solid #97aebb; border-radius: 6px; cursor: pointer;
+  text-align: left; color: var(--deck-ink); background: #1d3044;
+  border: 1px solid #607c96; border-radius: 6px; cursor: pointer;
   font-size: 1rem; line-height: 1.55; white-space: normal; overflow-wrap: anywhere;
 }
 .challenge-shell .question-panel .choice-list button[data-card-letter]::before {
   content: attr(data-card-letter); text-align: center;
-  font-weight: 700; background: #e7edf1; color: #294456; border-radius: 4px;
+  font-weight: 700; background: #30485e; color: #e4f0fa; border-radius: 4px;
 }
 .challenge-shell .question-panel .choice-list button[data-card-letter] > :is(kbd,svg) {display:none}
 .challenge-shell .question-panel .choice-list button[data-card-letter][aria-pressed=true] {
-  background: #e7f5fb; border-color: #286884; box-shadow: inset 3px 0 #286884;
+  background: #2c4863; border-color: #8fc7df; box-shadow: inset 3px 0 #8fc7df;
 }
 .challenge-shell .question-panel .choice-list button[data-card-letter][aria-pressed=true]::before {
   color: #fff; background: var(--deck-blue);
@@ -77,7 +78,7 @@
 }
 .challenge-shell .question-panel .encounter-jump {
   justify-self: end; padding: 4px 2px 4px 12px;
-  background: transparent; color: #255774; border: 0; font-size: .94rem;
+  background: transparent; color: #a8dcf5; border: 0; font-size: .94rem;
 }
 .challenge-shell .question-panel .encounter-jump[hidden] {display:none}
 .challenge-shell .question-panel :is(.encounter-jump,[data-card-letter]) {
@@ -87,7 +88,7 @@
   margin-top: 4px; padding: 10px 16px; background: var(--deck-blue); color: #fff;
   border: 0; border-radius: 6px;
 }
-.challenge-shell .question-panel .encounter-confirm:disabled {background:#d8e1e6; color:#425868; cursor:default}
+.challenge-shell .question-panel .encounter-confirm:disabled {background:#2b3d4d; color:#b1c3d3; cursor:default}
 .challenge-shell .question-panel :is(.encounter-jump,.encounter-confirm,[data-card-letter]):focus-visible {
-  outline: 3px solid #1686b0; outline-offset: 2px;
+  outline: 3px solid #99d8f3; outline-offset: 2px;
 }
