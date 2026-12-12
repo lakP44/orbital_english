@@ -75,7 +75,9 @@
     const shared = prompt.querySelector('details.shared-passage')
     if (shared) shared.open = true
     const returnToChoices = button('보기로 돌아가기 ↓', 'encounter-jump')
+    returnToChoices.setAttribute('aria-label', '답변 선택지로 돌아가기')
     const readPassage = button('↑ 지문 보기', 'encounter-jump')
+    readPassage.setAttribute('aria-label', '지문 보기')
     const confirm = button('이 카드 사용', 'encounter-confirm')
     prompt.before(returnToChoices)
     list.after(readPassage, confirm)
@@ -84,6 +86,7 @@
     panel.dataset.encounterPhase = 'contact'
     for (const [index, choice] of choices.entries()) {
       choice.dataset.cardLetter = String.fromCharCode(65 + index)
+      choice.querySelector('.choice-letter').hidden = false
       choice.setAttribute('aria-pressed', 'false')
     }
     function syncDisabled() {
@@ -96,6 +99,7 @@
       active?.setAttribute('aria-pressed', 'false')
       active = choice
       active.setAttribute('aria-pressed', 'true')
+      confirm.setAttribute('aria-describedby', active.getAttribute('aria-labelledby'))
       if (focusChoice) active.focus()
       panel.dataset.encounterPhase = 'wait'
       syncDisabled()
@@ -120,7 +124,7 @@
       target.focus({preventScroll:true})
       target.scrollIntoView({block:'start', behavior:'instant'})
     }
-    readPassage.onclick = () => jump(returnToChoices)
+    readPassage.onclick = () => jump(prompt.querySelector('.question-task') || returnToChoices)
     returnToChoices.onclick = () => jump(active || choices[0])
     function measure() {
       const needsJump = prompt.offsetHeight + list.offsetHeight > window.innerHeight * 0.75
@@ -142,6 +146,7 @@
       delete panel.dataset.encounterPhase
       for (const choice of choices) {
         delete choice.dataset.cardLetter
+        choice.querySelector('.choice-letter').hidden = true
         choice.removeAttribute('aria-pressed')
       }
     }}

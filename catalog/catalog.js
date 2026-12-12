@@ -155,7 +155,7 @@ function itemCard(item) {
   const modifiers = Object.entries(item.stats ?? {}).map(([key, value]) => `${stats[key] ?? key} +${value}${['crit', 'evasion'].includes(key) ? '%p' : ''}`)
   const summary = item.abilities?.[0]
   const weights = Object.entries(item.weights).map(([source, weight]) => `${source} ${weight}`)
-  const art = new URL(`../assets/items/${item.id}.webp?v=12`, import.meta.url)
+  const art = new URL(`../assets/items/${item.id}.webp?art=13`, import.meta.url)
   return card(element('div', { class: 'card-header' },
     element('div', { class: 'catalog-item-heading' },
       element('img', { class: 'catalog-item-art', 'data-item': item.id, 'data-rarity': item.rarity, src: art.href, alt: '', width: 128, height: 128,

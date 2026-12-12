@@ -62,15 +62,15 @@
   border: 1px solid #607c96; border-radius: 6px; cursor: pointer;
   font-size: 1rem; line-height: 1.55; white-space: normal; overflow-wrap: anywhere;
 }
-.challenge-shell .question-panel .choice-list button[data-card-letter]::before {
-  content: attr(data-card-letter); text-align: center;
+.challenge-shell .question-panel .choice-list button[data-card-letter] > .choice-letter {
+  text-align: center;
   font-weight: 700; background: #30485e; color: #e4f0fa; border-radius: 4px;
 }
 .challenge-shell .question-panel .choice-list button[data-card-letter] > :is(kbd,svg) {display:none}
 .challenge-shell .question-panel .choice-list button[data-card-letter][aria-pressed=true] {
   background: #2c4863; border-color: #8fc7df; box-shadow: inset 3px 0 #8fc7df;
 }
-.challenge-shell .question-panel .choice-list button[data-card-letter][aria-pressed=true]::before {
+.challenge-shell .question-panel .choice-list button[data-card-letter][aria-pressed=true] > .choice-letter {
   color: #fff; background: var(--deck-blue);
 }
 .challenge-shell .question-panel :is(.encounter-jump,.encounter-confirm) {
