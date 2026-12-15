@@ -23,11 +23,14 @@
 :is(.item-art, .catalog-item-art)[data-item=redline_cannon] { --item-glow: #f08ba6bf; }
 :is(.item-art, .catalog-item-art)[data-item=counter_capacitor] { --item-glow: #75c5f5c2; }
 
-@media (prefers-reduced-motion: no-preference) {
-  :is(.item-art, .catalog-item-art):is([data-rarity=legendary], [data-rarity=mythic]) {
-    animation: item-energy-pulse 1.65s ease-in-out;
-  }
-  .challenge-shell[data-work] .item-art {
+:is(.item-art, .catalog-item-art):is([data-rarity=legendary], [data-rarity=mythic]) {
+  animation: item-energy-pulse 1.65s ease-in-out;
+}
+.challenge-shell[data-work] .item-art {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion-always]) :is(.item-art, .catalog-item-art) {
     animation: none;
   }
 }
