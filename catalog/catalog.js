@@ -101,11 +101,11 @@ function storyView({ story }) {
   if (!story) return section('작전 서사', paragraph('이 작전의 서사 자료가 없습니다.'))
   return [section('마지막 송신', card(element('h3', {}, story.title), paragraph(story.premise),
     paragraph(story.mission, 'meta'))),
-    ...(story.language ? [section('옛 항법망의 교신', paragraph(story.language.origin),
+    ...(story.language ? [section('정거장의 말', paragraph(story.language.origin),
       paragraph(story.language.combat), paragraph(story.language.records))] : []),
     section('구역 기록', element('div', { class: 'columns' }, Object.values(story.regions).map(region =>
       card(element('h3', {}, region.title), paragraph(region.intro)))),
-    details('널 섹터의 단서', paragraph(story.secret))),
+    details('기록 보관실의 단서', paragraph(story.secret))),
     section('결말 기록', paragraph('최종 보스에 따라 송신 기록이 달라집니다.', 'meta'),
       details('AXIOM', paragraph(story.endings.sovereign)), details('ZERO', paragraph(story.endings.terminus)))]
 }
@@ -264,7 +264,7 @@ function craftView({ recipes }) {
       [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
 }
 
-function equipment({ surge, surge_rarity: { items, tiers } }) {
+function equipment({ surge, surge_lore = {}, surge_rarity: { items, tiers } }) {
   const grade = id => tiers[items[id]][0]
   const [field, input] = search('장비 검색', '이름, 등급, 효과, 연사, 실드 등')
   const list = element('div', {class:'entries'})
@@ -272,7 +272,8 @@ function equipment({ surge, surge_rarity: { items, tiers } }) {
     const found = Object.entries(surge).filter(([id,row])=>normalize([grade(id),...row].join(' ')).includes(normalize(input.value)))
     list.replaceChildren(...found.map(([id,[name,text]])=>card(
       element('img',{src:'../assets/items/'+id+'.webp?art=15',alt:'',width:58,height:58}),
-      element('h3',{},element('span',{class:'sg-grade','data-grade':items[id]},grade(id)),name),paragraph(text))))
+      element('h3',{},element('span',{class:'sg-grade','data-grade':items[id]},grade(id)),name),paragraph(text),
+      ...(surge_lore[id] ? [paragraph(surge_lore[id], 'meta')] : []))))
     if(!found.length) list.append(paragraph('일치하는 장비가 없습니다.'))
   }
   input.addEventListener('input',render)
@@ -283,8 +284,8 @@ function equipment({ surge, surge_rarity: { items, tiers } }) {
     paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),field,list)
 }
 const guide = () => section('연쇄 공격 · 전투 규칙',
-  paragraph('힌트권 1개로 현재 문항의 힌트를 열 수 있습니다. 힌트를 보고 맞히면 연속 정답 수는 그대로이고 총 피해가 50%가 됩니다. 오답이나 힌트 사용 뒤 다른 문맥의 복습을 혼자 맞히면 유형당 처음 한 번 총 피해가 2배입니다. 첫 작전은 복습에서 제외됩니다.'),
-  paragraph('새 출격은 구급약과 힌트권을 하나씩 가지고 시작합니다. 소모품은 장비와 별도로 3개까지 보관합니다. 힌트권은 상점에서 6 CR에 살 수 있습니다. 구급약은 체력 10을, 실드 배터리는 실드 10을 더합니다. 전투 자극제는 다음 정답의 공격력을 3배로 높입니다.'),
+  paragraph('손글씨 쪽지 1장으로 현재 문항의 힌트를 열 수 있습니다. 힌트를 보고 맞히면 연속 정답 수는 그대로이고 총 피해가 50%가 됩니다. 오답이나 힌트 사용 뒤 다른 문맥의 복습을 혼자 맞히면 유형당 처음 한 번 총 피해가 2배입니다. 첫 작전은 복습에서 제외됩니다.'),
+  paragraph('새 출격은 구급약과 손글씨 쪽지를 하나씩 가지고 시작합니다. 소모품은 장비와 별도로 3개까지 보관합니다. 쪽지는 상점에서 6 CR에 살 수 있습니다. 구급약은 체력 10을, 실드 배터리는 실드 10을 더합니다. 전투 자극제는 다음 정답의 공격력을 3배로 높입니다.'),
   paragraph('정답을 맞히면 기본 공격력 5로 1회 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 문항 수 제한은 없으며 체력이 0이 되면 작전이 끝납니다.'),
   paragraph('장비는 개수 제한 없이 장착합니다. 공격력 11로 2회 공격하면 총 피해는 22입니다. 추가 피해는 마지막에 더합니다. 승리하면 남은 실드의 50%를 다음 전투로 가져갑니다. 홀수는 올림합니다. 크레딧은 그대로 남습니다.'),
   paragraph('‘+’ 효과는 모두 더하고 ‘배’ 효과는 모두 곱하므로 장비를 얻은 순서는 결과를 바꾸지 않습니다. 공격 횟수는 (1회 + 모든 ‘+회’) × 모든 ‘공격 횟수 배’입니다. ‘피해 +%’ 효과는 모두 더한 뒤 공격 피해에 한 번 적용하므로 공격력이 커질수록 함께 커집니다.'),
@@ -296,23 +297,26 @@ const pages = {
   story: storyView, combat:guide, items:equipment,
   enemies:({enemies})=>section('정거장의 적',paragraph('적의 체력은 구역과 전투 난이도에 따라 달라집니다. 경로를 고를 때 확인하세요.'),
     element('div',{class:'entries'},enemies.map(e=>card(element('img',{src:'../assets/enemies/'+e.id+'.webp',alt:'',width:94,height:94}),
-      element('h3',{},e.name),paragraph(e.lore || e.area))))),
+      element('h3',{},e.name),...(e.say ? [paragraph('“'+e.say+'” '+e.say_ko, 'meta')] : []),paragraph(e.lore || e.area),
+      ...(e.trait ? [paragraph('전투 특성 · '+e.trait, 'meta')] : []))))),
   route:()=>section('경로 선택',pairs([
     ['교전','장비 선택과 10 크레딧. 정예와 중간·숨은 보스는 20 크레딧. 정예의 첫 장비 후보는 희귀 이상입니다.'],
-    ['상점','장비 가격은 등급마다 다릅니다. 일반 10 · 희귀 15 · 영웅 24 · 전설 38 · 신화 56 CR이고 판매는 6 CR입니다. 구매 개수 제한은 없습니다. 소모품은 별도입니다.'],
-    ['교역소','장비 하나를 반납하고 같은 등급 이상 후보 3개 중 하나로 무료 교환합니다. 후보가 부족한 장비는 제외됩니다.'],
+    ['딸깍의 수레 (상점)','장비 가격은 등급마다 다릅니다. 일반 10 · 희귀 15 · 영웅 24 · 전설 38 · 신화 56 CR이고 판매는 6 CR입니다. 구매 개수 제한은 없습니다. 소모품은 별도입니다.'],
+    ['딸깍의 교환대','장비 하나를 반납하고 같은 등급 이상 후보 3개 중 하나로 무료 교환합니다. 후보가 부족한 장비는 제외됩니다.'],
     ['휴식 · 연결 통로','체력 12 회복 또는 12 크레딧.'],
     ['미확인 신호','영어 교신, 복제, 구조 등 10가지 중 하나가 등장합니다. 같은 출격에서는 중복되지 않습니다.'],
-    ['미지의 교신','1문제 정답은 희귀, 2연속은 영웅, 3연속은 전설입니다. 다음 문제에 실패하면 이번 보상을 잃습니다.'],
-    ['고대 문명 유적','선택한 영어 단계의 한 문제에 정답을 맞히면 전설 이상 장비를 받습니다.'],
-    ['보급 상자 · 비밀 항로','장비 하나를 선택합니다. 비밀 항로에서 숨은 보스를 만날 수 있습니다.']])),
+    ['노라의 녹음','1문제 정답은 희귀, 2연속은 영웅, 3연속은 전설입니다. 다음 문제에 실패하면 이번 보상을 잃습니다.'],
+    ['관제사의 방','선택한 영어 단계의 한 문제에 정답을 맞히면 전설 이상 장비를 받습니다.'],
+    ['보급 상자 · 잠긴 방','장비 하나를 선택합니다. 잠긴 방의 문은 영어 단어 하나로 열리고, 열리면 후보가 영웅 이상으로 바뀝니다. 잠긴 방에서 숨은 보스를 만날 수 있습니다.'],
+    ['이야기 기록','노라의 조각, 일지, 기계의 사연은 게임 안의 이야기 기록에 모입니다. 두 번 이상의 작전에서 쓰러뜨린 기계는 마지막 전투에 나타나 피해를 3%씩 더합니다.'],
+    ['심층 구역','일반 출격 4구역과 10구역 전투에서 이기면 들어갈지 고릅니다. 1층 심층 교전(희귀 이상 장비) → 2층 미확인 신호 → 3층 심층 수호자(영웅 이상 장비)이고, 1층과 2층 뒤에는 귀환할 수 있습니다. 들어갈 때마다 위협도가 1 오르고, 이후 만나는 모든 적의 체력이 ×4가 됩니다. 귀환해도 위협도는 그대로입니다.']])),
   legacy:data=>[section('이전 규칙으로 시작한 세이브 전용',paragraph('아래 자료는 기존 작전을 이어할 때만 적용됩니다.')),
     ...[overview,combatView,itemsView,enemiesView,routeView,craftView].flatMap(render=>render(data))],
   craft:craftView
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=21', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=23', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
