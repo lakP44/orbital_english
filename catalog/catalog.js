@@ -316,7 +316,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=23', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=24', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
