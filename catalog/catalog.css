@@ -152,3 +152,9 @@ details[open] > summary { margin-bottom: 8px; }
   .content { padding-block: 18px 35px; }
   .query { flex-basis: 100%; }
 }
+
+/* Shared materials and instruments of the flight deck. */
+:root {background:#0d1218;color:#dee3e6;--paper:#161d25;--muted:#b7bec4;--line:#39464e;--accent:#edb77c;--accent-bg:#352c26}
+.masthead {background:linear-gradient(90deg,#0d141dfc 0%,#0a1018d4 62%,#0d131a6e),url('../assets/eclipse/yard.webp') center 47%/cover;border-bottom:1px solid #876547}
+.card,.stat,.group,.question,.table-scroll,.enemy-identity img,.sg-grade[data-grade],button,select,input {border-radius:2px}
+.enemy-identity img, img[src*="items/"] {filter:saturate(.68) contrast(1.05) drop-shadow(0 2px 2px #0a0d12)}
