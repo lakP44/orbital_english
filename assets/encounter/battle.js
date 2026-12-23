@@ -92,6 +92,8 @@
     function syncDisabled() {
       const disabled = !active || active.disabled
       if (confirm.disabled !== disabled) confirm.disabled = disabled
+      const label = list.dataset.confirm || '이 카드 사용'
+      if (confirm.textContent !== label) confirm.textContent = label
     }
     function select(index, focusChoice = false) {
       const choice = choices[index]
