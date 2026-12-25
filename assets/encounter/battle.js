@@ -78,7 +78,7 @@
     returnToChoices.setAttribute('aria-label', '답변 선택지로 돌아가기')
     const readPassage = button('↑ 지문 보기', 'encounter-jump')
     readPassage.setAttribute('aria-label', '지문 보기')
-    const confirm = button('이 카드 사용', 'encounter-confirm')
+    const confirm = button('이 답 내기', 'encounter-confirm')
     prompt.before(returnToChoices)
     list.after(readPassage, confirm)
     let active = null
@@ -92,7 +92,7 @@
     function syncDisabled() {
       const disabled = !active || active.disabled
       if (confirm.disabled !== disabled) confirm.disabled = disabled
-      const label = list.dataset.confirm || '이 카드 사용'
+      const label = list.dataset.confirm || '이 답 내기'
       if (confirm.textContent !== label) confirm.textContent = label
     }
     function select(index, focusChoice = false) {
