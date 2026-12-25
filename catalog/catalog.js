@@ -264,7 +264,10 @@ function craftView({ recipes }) {
       [row.unlock, row.keeps_slot && '장착 유지'].filter(Boolean).join(' · ') || '—'])))
 }
 
-function equipment({ surge, surge_lore = {}, surge_rarity: { items, tiers } }) {
+// Fused pieces keep their names until a player makes them, so this page only says how many there are.
+function equipment({ surge: all, surge_lore = {}, surge_rarity: { items, tiers: every }, lantern }) {
+  const secret = new Set(lantern.fused), tiers = every.filter(([, share]) => share)
+  const surge = Object.fromEntries(Object.entries(all).filter(([id]) => !secret.has(id)))
   const grade = id => tiers[items[id]][0]
   const [field, input] = search('장비 검색', '이름, 등급, 효과, 연사, 실드 등')
   const list = element('div', {class:'entries'})
@@ -281,29 +284,35 @@ function equipment({ surge, surge_lore = {}, surge_rarity: { items, tiers } }) {
   return section('자동 전투 장비 · '+Object.keys(surge).length+'종',
     paragraph('일반 보상은 현재 장비와 연계되는 후보, 무작위 후보, 다른 계열 후보를 차례로 찾습니다. 등급을 먼저 뽑기 때문에 해당 등급에 원하는 조합이 없을 수도 있습니다.'),
     paragraph('한 칸당 기본 확률 · '+tiers.map(([name,p])=>name+' '+p+'%').join(' · ')),
-    paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),field,list)
+    paragraph('첫 작전의 첫 보상은 고정입니다. 후보가 없는 등급은 제외하고 남은 비율로 뽑습니다.'),
+    paragraph('짝이 맞는 장비 두 개를 모두 끼면 합체할 수 있습니다. 합체 장비 '+secret.size+'종의 이름과 효과는 처음 만들 때 격납고의 합체 도감에 적힙니다.'),field,list)
 }
-const guide = () => section('연쇄 공격 · 전투 규칙',
-  paragraph('손글씨 쪽지 1장으로 현재 문항의 힌트를 열 수 있습니다. 힌트를 보고 맞히면 연속 정답 수는 그대로이고 총 피해가 50%가 됩니다. 오답이나 힌트 사용 뒤 다른 문맥의 복습을 혼자 맞히면 유형당 처음 한 번 총 피해가 2배입니다. 첫 작전은 복습에서 제외됩니다.'),
-  paragraph('새 출격은 구급약과 손글씨 쪽지를 하나씩 가지고 시작합니다. 소모품은 장비와 별도로 3개까지 보관합니다. 쪽지는 상점에서 6 CR에 살 수 있습니다. 구급약은 체력 10을, 실드 배터리는 실드 10을 더합니다. 전투 자극제는 다음 정답의 공격력을 3배로 높입니다.'),
-  paragraph('정답을 맞히면 기본 공격력 5로 1회 자동 공격합니다. 오답은 실드부터 깎이고 부분 정답은 절반의 피해를 받습니다. 문항 수 제한은 없으며 체력이 0이 되면 작전이 끝납니다.'),
-  paragraph('장비는 기본 10칸입니다. 2승마다 1칸씩 최대 3칸, 심층 진입마다 1칸씩 늘어납니다. 실드 한도는 12이며 패러데이 방호함과 공명 이중 차폐기로 각각 6씩 늘어납니다. 공격력 11로 2회 공격하면 총 피해는 22입니다. 추가 피해는 마지막에 더합니다. 승리하면 남은 실드의 50%를 다음 전투로 가져갑니다. 홀수는 올림합니다. 크레딧은 그대로 남습니다.'),
-  paragraph('같은 단계의 배율은 증가분만 더합니다. 공격 횟수 2배와 3배를 함께 쓰면 4배가 됩니다. 횟수, 공격력, 추가 피해는 서로 곱합니다. 복제 장비는 정답마다 50% 확률로 사격에 참여합니다. 실드 한도와 승리 보너스는 중첩되지 않습니다. 연속 정답은 전투마다 새로 세며, 위상 전이 메모리 칩은 그 전투 안에서 오답의 초기화만 막습니다.'),
-  paragraph('일반 출격 5구역부터는 같은 전투에서 세 번째 정답부터 매 정답에 적 최대 체력의 10%(최종 보스 6%)만큼 추가 피해를 줍니다. 보스는 체력이 절반 이하로 떨어지면 보스마다 다른 순서로 오답 피해가 변합니다.'),
-  paragraph('전투가 끝나면 장비 하나를 고르거나 10 크레딧을 받습니다. 새로고침은 4 크레딧부터 시작하고 같은 구역에서 2씩 오릅니다.'))
+const guide = ({ lantern }) => [section('전투 규칙',
+  paragraph('정답을 맞히면 기체가 자동으로 공격하고, 배율이 하나씩 곱해집니다. 오답이면 적이 때리고 실드가 체력보다 먼저 막습니다. 부분 정답은 절반의 피해를 받습니다. 시간 제한은 없고, 체력이 0이 되면 출격이 끝납니다.'),
+  paragraph('혼자 힘으로 맞히면 전력이 한 칸 찹니다. 세 칸이면 전력 사격으로 피해를 크게 늘리고, 한 칸으로는 보기 하나를 지우거나 틀린 직후 한 번 더 고를 수 있습니다.'),
+  paragraph('손글씨 쪽지는 현재 문항의 힌트를 엽니다. 맞히면 연쇄는 그대로이고 피해가 절반입니다. 구급약은 체력 10을, 실드 배터리는 실드 10을 더하고, 전투 자극제는 다음 정답의 공격력을 3배로 높입니다. 소모품은 3개까지 가지고 다닙니다.'),
+  paragraph('첫 작전 외에는 틀린 문제와 쪽지를 쓴 문제가 다른 문장으로 돌아옵니다. 혼자 맞히면 피해가 2배입니다.')),
+  section('연쇄', paragraph('정답을 이으면 올라가고 전투가 끝나도 이어집니다. 틀리면 한 단계 내려갑니다.'),
+    pairs(lantern.chain.map(([need, name, factor]) => [name, need+'연쇄부터 모든 피해 ×'+factor]))),
+  section('기체', paragraph('출격할 때 하나를 고릅니다. 새 기체는 불빛을 모으면 열립니다.'),
+    pairs(lantern.hulls.map(([, name, text, price]) => [name, text+(price ? ' / '+price : '')]))),
+  section('코어', paragraph('출발할 때와 관문을 지날 때 셋 중 하나를 고릅니다. 얻는 것과 대가가 모두 있고 출격이 끝날 때까지 이어집니다.'),
+    pairs(lantern.cores.map(([, name, gain, price]) => [name, gain+' / 대가 · '+price]))),
+  section('계열 보너스', paragraph('같은 계열 장비가 '+lantern.steps.join(' · ')+'개가 되면 켜집니다.'),
+    pairs(lantern.families.map(([name, ...rows]) => [name, rows.map((text, index) => lantern.steps[index]+'개 '+text).join(' / ')])))]
 const pages = {
-  overview: data=>[guide(),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 일반·짧은 출격에서는 영어 난이도 한 단계를 고릅니다. 보스와 복습, 이벤트도 같은 단계입니다. 전투 난이도는 따로 고릅니다.'),
-    paragraph('문항은행 '+count(data.bank.total)+'문항 · 장비 '+Object.keys(data.surge).length+'종 · 적 '+data.enemies.length+'종'))],
+  overview: data=>[section('이렇게 이어집니다',paragraph('문제를 맞혀 싸우고, 장비를 모아 합체하고, 연쇄를 이어 점수를 냅니다. 이기든 지든 가져온 불빛이 선단의 창문을 하나씩 켭니다. 창문이 켜지면 새 기체와 코어, 항로와 이야기가 열립니다.')),section('출격 준비',paragraph('첫 작전은 3구역, 짧은 출격은 4구역, 일반 출격은 15구역입니다. 일반·짧은 출격에서는 영어 난이도 한 단계를 고릅니다. 보스와 복습, 이벤트도 같은 단계입니다. 전투 난이도는 따로 고릅니다.'),
+    paragraph('문항은행 '+count(data.bank.total)+'문항 · 장비 '+(Object.keys(data.surge).length-data.lantern.fused.length)+'종 · 합체 '+data.lantern.fused.length+'종 · 적 '+data.enemies.length+'종'))],
   story: storyView, combat:guide, items:equipment,
   enemies:({enemies})=>section('정거장의 적',paragraph('적의 체력은 구역과 전투 난이도에 따라 달라집니다. 경로를 고를 때 확인하세요.'),
     element('div',{class:'entries'},enemies.map(e=>card(element('img',{src:'../assets/enemies/'+e.id+'.webp',alt:'',width:94,height:94}),
       element('h3',{},e.name),...(e.say ? [paragraph('“'+e.say+'” '+e.say_ko, 'meta')] : []),paragraph(e.lore || e.area),
       ...(e.trait ? [paragraph('전투 특성 · '+e.trait, 'meta')] : []))))),
   route:()=>section('경로 선택',pairs([
-    ['교전','장비 선택과 10 크레딧. 정예와 중간·숨은 보스는 20 크레딧. 정예의 첫 장비 후보는 희귀 이상입니다.'],
+    ['교전','장비 하나와 8 크레딧. 정예와 중간·숨은 보스는 16 크레딧. 장비 대신 8 크레딧을 받을 수도 있습니다. 정예의 첫 장비 후보는 희귀 이상입니다.'],
     ['딸깍의 수레 (상점)','장비 가격은 등급마다 다릅니다. 일반 10 · 희귀 15 · 영웅 24 · 전설 38 · 신화 56 CR이고 판매는 6 CR입니다. 상점 방문마다 장비를 3개까지 살 수 있습니다. 소모품은 별도입니다.'],
     ['딸깍의 교환대','장비 하나를 반납하고 같은 등급 이상 후보 3개 중 하나로 무료 교환합니다. 후보가 부족한 장비는 제외됩니다.'],
-    ['휴식 · 연결 통로','체력 12 회복 또는 12 크레딧.'],
+    ['휴식 · 연결 통로','체력 회복, 모든 피해 +10%, 전력 3칸, 10 크레딧 가운데 하나만 고릅니다.'],
     ['미확인 신호','영어 교신, 복제, 구조 등 10가지 중 하나가 등장합니다. 같은 출격에서는 중복되지 않습니다.'],
     ['노라의 녹음','1문제 정답은 희귀, 2연속은 영웅, 3연속은 전설입니다. 다음 문제에 실패하면 이번 보상을 잃습니다.'],
     ['관제사의 방','선택한 영어 단계의 한 문제에 정답을 맞히면 전설 이상 장비를 받습니다.'],
@@ -316,7 +325,7 @@ const pages = {
 }
 
 async function start() {
-  const response = await fetch(new URL('data.json?catalog=24', import.meta.url), { cache: 'no-cache' })
+  const response = await fetch(new URL('data.json?catalog=25', import.meta.url), { cache: 'no-cache' })
   if (!response.ok) throw new Error('도감 자료를 읽을 수 없습니다.')
   const data = await response.json()
   const tabs = document.querySelectorAll('.tabs a')
